@@ -1,0 +1,35 @@
+- generic [ref=f1e3]:
+  - navigation [ref=f1e4]:
+    - generic [ref=f1e6]:
+      - link "Pizza Paradise Pizza Paradise" [ref=f1e8] [cursor=pointer]:
+        - /url: /pizza-paradise
+        - img "Pizza Paradise" [ref=f1e9]
+        - generic [ref=f1e10]: Pizza Paradise
+      - generic [ref=f1e11]:
+        - link "Menu" [ref=f1e12] [cursor=pointer]:
+          - /url: /pizza-paradise/menu
+        - link "🛒 Cart" [ref=f1e13] [cursor=pointer]:
+          - /url: /pizza-paradise/cart
+        - generic [ref=f1e14]:
+          - link [ref=f1e15] [cursor=pointer]:
+            - /url: /login
+            - button "Login" [ref=f1e16]
+          - link [ref=f1e17] [cursor=pointer]:
+            - /url: /register
+            - button "Register" [ref=f1e18]
+  - main [ref=f1e19]:
+    - generic [ref=f1e21]:
+      - generic [ref=f1e23]:
+        - img "Pizza Paradise" [ref=f1e25]
+        - generic [ref=f1e26]:
+          - heading "Pizza Paradise" [level=1] [ref=f1e27]
+          - paragraph [ref=f1e28]: 123 Main St, New York, NY 10001
+          - generic [ref=f1e29]:
+            - generic [ref=f1e30]: 🚚 5km delivery
+            - generic [ref=f1e31]: 💰 $3.00 fee
+            - generic [ref=f1e32]: 🎉 Free over $25.00
+      - link [ref=f1e34] [cursor=pointer]:
+        - /url: /pizza-paradise/menu
+        - button "View Full Menu 🍽️" [ref=f1e35]
+  - contentinfo [ref=f1e36]:
+    - generic [ref=f1e37]: © 2026 Food Ordering Platform. All rights reserved.

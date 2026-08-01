@@ -1,0 +1,116 @@
+- generic [ref=f1e3]:
+  - navigation [ref=f1e4]:
+    - generic [ref=f1e6]:
+      - link "Pizza Paradise Pizza Paradise" [ref=f1e8] [cursor=pointer]:
+        - /url: /pizza-paradise
+        - img "Pizza Paradise" [ref=f1e9]
+        - generic [ref=f1e10]: Pizza Paradise
+      - generic [ref=f1e11]:
+        - link "Menu" [ref=f1e12] [cursor=pointer]:
+          - /url: /pizza-paradise/menu
+        - link "🛒 Cart" [ref=f1e13] [cursor=pointer]:
+          - /url: /pizza-paradise/cart
+        - generic [ref=f1e14]:
+          - link [ref=f1e15] [cursor=pointer]:
+            - /url: /login
+            - button "Login" [ref=f1e16]
+          - link [ref=f1e17] [cursor=pointer]:
+            - /url: /register
+            - button "Register" [ref=f1e18]
+  - main [ref=f1e19]:
+    - generic [ref=f1e38]:
+      - heading "Menu" [level=1] [ref=f1e39]
+      - generic [ref=f1e40]:
+        - generic [ref=f1e41]: 🔍
+        - textbox "Search menu items..." [ref=f1e42]
+      - generic [ref=f1e43]:
+        - button "All" [ref=f1e44] [cursor=pointer]
+        - button "Classic Pizzas" [ref=f1e45] [cursor=pointer]
+        - button "Specialty Pizzas" [ref=f1e46] [cursor=pointer]
+        - button "Pasta" [ref=f1e47] [cursor=pointer]
+        - button "Salads" [ref=f1e48] [cursor=pointer]
+        - button "Drinks & Desserts" [ref=f1e49] [cursor=pointer]
+      - generic [ref=f1e50]:
+        - generic [ref=f1e51] [cursor=pointer]:
+          - link "B BBQ Chicken Grilled chicken, BBQ sauce, red onions, and cilantro on artisan crust $9.99 - $15.99" [ref=f1e52]:
+            - /url: /pizza-paradise/product/3
+            - generic [ref=f1e53]: B
+            - generic [ref=f1e55]:
+              - heading "BBQ Chicken" [level=4] [ref=f1e56]
+              - paragraph [ref=f1e57]: Grilled chicken, BBQ sauce, red onions, and cilantro on artisan crust
+              - generic [ref=f1e58]: $9.99 - $15.99
+          - button "+ Add" [ref=f1e61]
+        - generic [ref=f1e62] [cursor=pointer]:
+          - link "C Caesar Salad Romaine lettuce, croutons, parmesan, and house Caesar dressing $7.99 - $10.99" [ref=f1e63]:
+            - /url: /pizza-paradise/product/7
+            - generic [ref=f1e64]: C
+            - generic [ref=f1e66]:
+              - heading "Caesar Salad" [level=4] [ref=f1e67]
+              - paragraph [ref=f1e68]: Romaine lettuce, croutons, parmesan, and house Caesar dressing
+              - generic [ref=f1e69]: $7.99 - $10.99
+          - button "+ Add" [ref=f1e72]
+        - generic [ref=f1e73] [cursor=pointer]:
+          - link "F Fettuccine Alfredo Creamy parmesan sauce with fettuccine and garlic bread $12.99 - $15.99" [ref=f1e74]:
+            - /url: /pizza-paradise/product/6
+            - generic [ref=f1e75]: F
+            - generic [ref=f1e77]:
+              - heading "Fettuccine Alfredo" [level=4] [ref=f1e78]
+              - paragraph [ref=f1e79]: Creamy parmesan sauce with fettuccine and garlic bread
+              - generic [ref=f1e80]: $12.99 - $15.99
+          - button "+ Add" [ref=f1e83]
+        - generic [ref=f1e84] [cursor=pointer]:
+          - link "I Italian Soda Sparkling water with choice of flavored syrup $3.49 - $4.99" [ref=f1e85]:
+            - /url: /pizza-paradise/product/9
+            - generic [ref=f1e86]: I
+            - generic [ref=f1e88]:
+              - heading "Italian Soda" [level=4] [ref=f1e89]
+              - paragraph [ref=f1e90]: Sparkling water with choice of flavored syrup
+              - generic [ref=f1e91]: $3.49 - $4.99
+          - button "+ Add" [ref=f1e94]
+        - generic [ref=f1e95] [cursor=pointer]:
+          - link "M Margherita Classic tomato sauce, fresh mozzarella, and basil on our signature thin crust $9.99 - $15.99" [ref=f1e96]:
+            - /url: /pizza-paradise/product/1
+            - generic [ref=f1e97]: M
+            - generic [ref=f1e99]:
+              - heading "Margherita" [level=4] [ref=f1e100]
+              - paragraph [ref=f1e101]: Classic tomato sauce, fresh mozzarella, and basil on our signature thin crust
+              - generic [ref=f1e102]: $9.99 - $15.99
+          - button "+ Add" [ref=f1e105]
+        - generic [ref=f1e106] [cursor=pointer]:
+          - link "P Pepperoni Loaded with premium pepperoni and melted mozzarella cheese $9.99 - $15.99" [ref=f1e107]:
+            - /url: /pizza-paradise/product/2
+            - generic [ref=f1e108]: P
+            - generic [ref=f1e110]:
+              - heading "Pepperoni" [level=4] [ref=f1e111]
+              - paragraph [ref=f1e112]: Loaded with premium pepperoni and melted mozzarella cheese
+              - generic [ref=f1e113]: $9.99 - $15.99
+          - button "+ Add" [ref=f1e116]
+        - generic [ref=f1e117] [cursor=pointer]:
+          - link "S Spaghetti Bolognese Homemade pasta with rich meat sauce and parmesan $11.99 - $14.99" [ref=f1e118]:
+            - /url: /pizza-paradise/product/5
+            - generic [ref=f1e119]: S
+            - generic [ref=f1e121]:
+              - heading "Spaghetti Bolognese" [level=4] [ref=f1e122]
+              - paragraph [ref=f1e123]: Homemade pasta with rich meat sauce and parmesan
+              - generic [ref=f1e124]: $11.99 - $14.99
+          - button "+ Add" [ref=f1e127]
+        - generic [ref=f1e128] [cursor=pointer]:
+          - link "T Tiramisu Layers of espresso-soaked ladyfingers with mascarpone cream $6.99" [ref=f1e129]:
+            - /url: /pizza-paradise/product/8
+            - generic [ref=f1e130]: T
+            - generic [ref=f1e132]:
+              - heading "Tiramisu" [level=4] [ref=f1e133]
+              - paragraph [ref=f1e134]: Layers of espresso-soaked ladyfingers with mascarpone cream
+              - generic [ref=f1e135]: $6.99
+          - button "+ Add" [ref=f1e138]
+        - generic [ref=f1e139] [cursor=pointer]:
+          - link "V Vegetarian Supreme Bell peppers, mushrooms, olives, onions, tomatoes, and artichokes $9.99 - $15.99" [ref=f1e140]:
+            - /url: /pizza-paradise/product/4
+            - generic [ref=f1e141]: V
+            - generic [ref=f1e143]:
+              - heading "Vegetarian Supreme" [level=4] [ref=f1e144]
+              - paragraph [ref=f1e145]: Bell peppers, mushrooms, olives, onions, tomatoes, and artichokes
+              - generic [ref=f1e146]: $9.99 - $15.99
+          - button "+ Add" [ref=f1e149]
+  - contentinfo [ref=f1e36]:
+    - generic [ref=f1e37]: © 2026 Food Ordering Platform. All rights reserved.

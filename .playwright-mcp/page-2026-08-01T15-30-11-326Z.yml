@@ -1,0 +1,22 @@
+- generic [ref=f4e4]:
+  - generic [ref=f4e5]:
+    - text: 🍕
+    - heading "Welcome Back" [level=1] [ref=f4e6]
+    - paragraph [ref=f4e7]: Sign in to your account
+  - generic [ref=f4e8]:
+    - generic [ref=f4e9]:
+      - generic [ref=f4e10]: Email
+      - textbox "you@example.com" [ref=f4e12]
+    - generic [ref=f4e13]:
+      - generic [ref=f4e14]: Password
+      - textbox "Your password" [ref=f4e16]
+    - button "Sign In" [ref=f4e17] [cursor=pointer]
+  - generic [ref=f4e18]:
+    - generic [ref=f4e19]: or
+    - button "Continue as Guest" [ref=f4e24] [cursor=pointer]
+    - button "Login with Google" [ref=f4e25] [cursor=pointer]
+    - button "Login with Apple" [ref=f4e26] [cursor=pointer]
+  - paragraph [ref=f4e27]:
+    - text: Don't have an account?
+    - link "Register" [ref=f4e28] [cursor=pointer]:
+      - /url: /register
