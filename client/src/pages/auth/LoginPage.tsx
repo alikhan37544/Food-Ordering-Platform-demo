@@ -165,12 +165,20 @@ export function LoginPage({ role = 'customer' }: LoginPageProps) {
         )}
 
         {role === 'customer' && (
-          <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
-            Don't have an account?{' '}
-            <Link to="/register" className="text-[var(--color-primary)] font-medium hover:underline">
-              Register
-            </Link>
-          </p>
+          <>
+            <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
+              Don't have an account?{' '}
+              <Link to="/register" className="text-[var(--color-primary)] font-medium hover:underline">
+                Register
+              </Link>
+            </p>
+            <p className="text-center text-xs text-[var(--color-text-secondary)] mt-2">
+              Owner or admin?{' '}
+              <Link to="/merchant/login" className="text-[var(--color-text-secondary)] hover:underline">
+                Staff login
+              </Link>
+            </p>
+          </>
         )}
       </Card>
     </div>
