@@ -63,7 +63,7 @@ export function AuditLogsPage() {
                     <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
                     <td className="px-4 py-3 text-sm font-medium text-[var(--color-text-primary)]">{log.action}</td>
                     <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)]">{log.entity_type} #{log.entity_id}</td>
-                    <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] max-w-xs truncate">{log.details}</td>
+                    <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] max-w-xs truncate">{typeof log.details === 'object' ? JSON.stringify(log.details) : log.details}</td>
                   </tr>
                 ))}
               </tbody>

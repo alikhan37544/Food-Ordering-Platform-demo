@@ -38,9 +38,11 @@ export function CheckoutPage() {
     if (!business) return;
 
     // Validate address for delivery
-    if (orderType === 'delivery' && (!address.line1 || !address.city)) {
-      showToast({ type: 'warning', message: 'Please provide a delivery address' });
-      return;
+    if (orderType === 'delivery') {
+      if (!address.line1.trim() || !address.city.trim() || !address.postcode.trim()) {
+        showToast({ type: 'warning', message: 'Please complete all delivery address fields' });
+        return;
+      }
     }
 
     if (!isAuthenticated && !guestEmail) {
