@@ -22,9 +22,9 @@ if (config.framework !== null) {
   errors.push(`framework: expected null to override dashboard Express preset, got ${JSON.stringify(config.framework)} (Express preset will search for server entrypoints in outputDirectory)`);
 }
 
-// 2. outputDirectory must be explicitly null (overrides dashboard "client/dist" setting)
-if (config.outputDirectory !== null) {
-  errors.push(`outputDirectory: expected null to override dashboard setting, got ${JSON.stringify(config.outputDirectory)} (outputDirectory + api/ functions do NOT coexist)`);
+// 2. outputDirectory must be "client/dist" (SPA static files) — works with "Other" framework
+if (config.outputDirectory !== "client/dist") {
+  errors.push(`outputDirectory: expected "client/dist" for Vite SPA files, got ${JSON.stringify(config.outputDirectory)}`);
 }
 
 // 3. functions["api/index.js"] must exist with includeFiles bundling client/dist
