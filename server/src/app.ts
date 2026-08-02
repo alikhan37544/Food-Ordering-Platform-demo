@@ -6,6 +6,7 @@ import { apiRoutes } from "./routes/index.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { stripeWebhookRoutes } from "./routes/stripe.routes.js";
 import { config } from "./config.js";
+import { initDb } from "./db/connection.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -16,6 +17,11 @@ const clientDistPath = process.env["VERCEL"] === "1"
   : join(__dirname, "../../client/dist");
 
 const app = express();
+
+// Auto-init DB schema on Vercel (no manual seed step)
+if (process.env["VERCEL"] === "1") {
+  initDb().catch((err) => console.error("DB init failed:", err));
+}
 
 // CORS
 app.use(cors({ origin: config.clientUrl, credentials: true }));

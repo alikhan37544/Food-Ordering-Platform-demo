@@ -15,7 +15,7 @@
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
     "build": "npm run build --if-present -w shared && node node_modules/typescript/bin/tsc --noCheck --project server/tsconfig.json && npm run build -w client && npm run pack",
-    "pack": "mkdir -p dist/server dist/client && cp -r server/dist/. dist/server/ && cp -r client/dist/. dist/client/dist/ && printf '%s\\n' 'import { app } from \"./server/app.js\";' 'export default app;' > dist/index.js",
+    "pack": "mkdir -p dist/server dist/client && cp -r server/dist/. dist/server/ && cp server/src/db/schema.sql dist/server/db/ && cp -r client/dist/. dist/client/dist/ && printf '%s\\n' 'import { app } from \"./server/app.js\";' 'export default app;' > dist/index.js",
     "seed": "npm run seed -w server",
     "test": "npm run test -w server",
     "lint": "npm run lint -w server && npm run lint -w client",
