@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "build": "npx tsc --noCheck",
+    "build": "node ./node_modules/typescript/bin/tsc --noCheck",
     "seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
