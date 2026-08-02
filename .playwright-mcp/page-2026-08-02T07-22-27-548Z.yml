@@ -1,0 +1,15 @@
+- generic [ref=f41e4]:
+  - generic [ref=f41e5]:
+    - text: 🏪
+    - generic [ref=f41e6]:
+      - heading "Owner Portal" [level=1] [ref=f41e7]
+      - generic [ref=f41e8]: Owner
+    - paragraph [ref=f41e9]: Manage your restaurant — orders, stats, menu
+  - generic [ref=f41e10]:
+    - generic [ref=f41e11]:
+      - generic [ref=f41e12]: Email
+      - textbox "you@example.com" [ref=f41e14]
+    - generic [ref=f41e15]:
+      - generic [ref=f41e16]: Password
+      - textbox "Your password" [ref=f41e18]
+    - button "Sign In to Owner Portal" [ref=f41e19] [cursor=pointer]

@@ -1,0 +1,15 @@
+- generic [ref=f2e4]:
+  - generic [ref=f2e5]:
+    - text: 🛡️
+    - generic [ref=f2e6]:
+      - heading "Platform Administration" [level=1] [ref=f2e7]
+      - generic [ref=f2e8]: Super Admin
+    - paragraph [ref=f2e9]: Super Admin — manage users, businesses, and platform settings
+  - generic [ref=f2e10]:
+    - generic [ref=f2e11]:
+      - generic [ref=f2e12]: Email
+      - textbox "you@example.com" [ref=f2e14]
+    - generic [ref=f2e15]:
+      - generic [ref=f2e16]: Password
+      - textbox "Your password" [ref=f2e18]
+    - button "Sign In to Admin Panel" [ref=f2e19] [cursor=pointer]

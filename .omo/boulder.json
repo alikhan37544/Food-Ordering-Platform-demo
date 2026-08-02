@@ -1,0 +1,139 @@
+{
+  "schema_version": 2,
+  "active_work_id": null,
+  "works": {
+    "role-differentiated-login": {
+      "work_id": "role-differentiated-login",
+      "active_plan": ".omo/plans/role-differentiated-login.md",
+      "plan_name": "role-differentiated-login",
+      "session_ids": [
+        "opencode:ses_03ebbf193ffeqqpOSJS2vGQyl7"
+      ],
+      "status": "completed",
+      "worktree_path": null,
+      "started_at": "2026-08-02T06:58:10.681Z",
+      "session_origins": {},
+      "task_sessions": {
+        "todo:1": {
+          "task_key": "todo:1",
+          "task_label": "1",
+          "task_title": "Refactor `LoginPage.tsx` to role-aware component with per-role theming",
+          "session_id": "opencode:ses_03eb959a4ffermTuLEcCO6cJSP",
+          "agent": "Sisyphus-Junior",
+          "category": "visual-engineering",
+          "started_at": "2026-08-02T07:00:14.236Z",
+          "status": "completed",
+          "updated_at": "2026-08-02T07:04:40.381Z",
+          "ended_at": "2026-08-02T07:04:40.381Z",
+          "elapsed_ms": 266145
+        },
+        "todo:2": {
+          "task_key": "todo:2",
+          "task_label": "2",
+          "task_title": "Add per-role login routes + role-aware redirects + role-aware logout",
+          "session_id": "opencode:ses_03eb5cdecffe8T73t2lBX1fVVQ",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "updated_at": "2026-08-02T07:06:05.901Z",
+          "started_at": "2026-08-02T07:05:44.321Z",
+          "status": "completed",
+          "ended_at": "2026-08-02T07:06:05.901Z",
+          "elapsed_ms": 21580
+        },
+        "todo:4": {
+          "task_key": "todo:4",
+          "task_label": "4",
+          "task_title": "Playwright comprehensive E2E QA \u2014 all three login flows + cross-role visibility + visual distinctiveness",
+          "session_id": "opencode:ses_03ea1ffbcffeQOxsRoimpaFuNZ",
+          "agent": "Sisyphus-Junior",
+          "category": "quick",
+          "started_at": "2026-08-02T07:18:37.185Z",
+          "status": "completed",
+          "updated_at": "2026-08-02T07:31:20.612Z",
+          "ended_at": "2026-08-02T07:31:20.612Z",
+          "elapsed_ms": 763427
+        },
+        "final-wave:f1": {
+          "task_key": "final-wave:f1",
+          "task_label": "F1",
+          "task_title": "Plan compliance audit",
+          "session_id": "opencode:ses_03e9d4391ffeV1BUJ6Q77kbPjK",
+          "agent": "Sisyphus-Junior",
+          "category": "deep",
+          "updated_at": "2026-08-02T07:39:42.989Z",
+          "started_at": "2026-08-02T07:33:38.252Z",
+          "status": "completed",
+          "ended_at": "2026-08-02T07:39:42.989Z",
+          "elapsed_ms": 364737
+        }
+      },
+      "updated_at": "2026-08-02T07:39:42.989Z",
+      "ended_at": "2026-08-02T07:45:00Z",
+      "elapsed_ms": 2800000
+    }
+  },
+  "session_ids": [
+    "opencode:ses_03ebbf193ffeqqpOSJS2vGQyl7"
+  ],
+  "session_origins": {},
+  "task_sessions": {
+    "todo:1": {
+      "task_key": "todo:1",
+      "task_label": "1",
+      "task_title": "Refactor `LoginPage.tsx` to role-aware component with per-role theming",
+      "session_id": "opencode:ses_03eb959a4ffermTuLEcCO6cJSP",
+      "agent": "Sisyphus-Junior",
+      "category": "visual-engineering",
+      "started_at": "2026-08-02T07:00:14.236Z",
+      "status": "completed",
+      "updated_at": "2026-08-02T07:04:40.381Z",
+      "ended_at": "2026-08-02T07:04:40.381Z",
+      "elapsed_ms": 266145
+    },
+    "todo:2": {
+      "task_key": "todo:2",
+      "task_label": "2",
+      "task_title": "Add per-role login routes + role-aware redirects + role-aware logout",
+      "session_id": "opencode:ses_03eb5cdecffe8T73t2lBX1fVVQ",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "updated_at": "2026-08-02T07:06:05.901Z",
+      "started_at": "2026-08-02T07:05:44.321Z",
+      "status": "completed",
+      "ended_at": "2026-08-02T07:06:05.901Z",
+      "elapsed_ms": 21580
+    },
+    "todo:4": {
+      "task_key": "todo:4",
+      "task_label": "4",
+      "task_title": "Playwright comprehensive E2E QA \u2014 all three login flows + cross-role visibility + visual distinctiveness",
+      "session_id": "opencode:ses_03ea1ffbcffeQOxsRoimpaFuNZ",
+      "agent": "Sisyphus-Junior",
+      "category": "quick",
+      "started_at": "2026-08-02T07:18:37.185Z",
+      "status": "completed",
+      "updated_at": "2026-08-02T07:31:20.612Z",
+      "ended_at": "2026-08-02T07:31:20.612Z",
+      "elapsed_ms": 763427
+    },
+    "final-wave:f1": {
+      "task_key": "final-wave:f1",
+      "task_label": "F1",
+      "task_title": "Plan compliance audit",
+      "session_id": "opencode:ses_03e9d4391ffeV1BUJ6Q77kbPjK",
+      "agent": "Sisyphus-Junior",
+      "category": "deep",
+      "updated_at": "2026-08-02T07:39:42.989Z",
+      "started_at": "2026-08-02T07:33:38.252Z",
+      "status": "completed",
+      "ended_at": "2026-08-02T07:39:42.989Z",
+      "elapsed_ms": 364737
+    }
+  },
+  "active_plan": ".omo/plans/role-differentiated-login.md",
+  "plan_name": "role-differentiated-login",
+  "status": "active",
+  "started_at": "2026-08-02T06:58:10.681Z",
+  "updated_at": "2026-08-02T07:39:42.989Z",
+  "worktree_path": null
+}

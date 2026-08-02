@@ -1,0 +1,26 @@
+- generic [ref=f26e4]:
+  - generic [ref=f26e5]:
+    - text: 🍔
+    - heading "Sign in to order" [level=1] [ref=f26e7]
+    - paragraph [ref=f26e8]: Welcome back! Order your favourites.
+  - generic [ref=f26e9]:
+    - generic [ref=f26e10]:
+      - generic [ref=f26e11]: Email
+      - textbox "you@example.com" [ref=f26e13]
+    - generic [ref=f26e14]:
+      - generic [ref=f26e15]: Password
+      - textbox "Your password" [ref=f26e17]
+    - button "Sign In" [ref=f26e18] [cursor=pointer]
+  - generic [ref=f26e19]:
+    - generic [ref=f26e20]: or
+    - button "Continue as Guest" [ref=f26e25] [cursor=pointer]
+    - button "Login with Google" [ref=f26e26] [cursor=pointer]
+    - button "Login with Apple" [ref=f26e27] [cursor=pointer]
+  - paragraph [ref=f26e28]:
+    - text: Don't have an account?
+    - link "Register" [ref=f26e29] [cursor=pointer]:
+      - /url: /register
+  - paragraph [ref=f26e30]:
+    - text: Owner or admin?
+    - link "Staff login" [ref=f26e31] [cursor=pointer]:
+      - /url: /merchant/login

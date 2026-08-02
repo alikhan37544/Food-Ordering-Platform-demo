@@ -1,0 +1,122 @@
+- generic [ref=f43e3]:
+  - complementary [ref=f43e4]:
+    - generic [ref=f43e5]:
+      - heading "Merchant Panel" [level=2] [ref=f43e7]
+      - navigation [ref=f43e8]:
+        - link "📊 Dashboard" [ref=f43e9] [cursor=pointer]:
+          - /url: /merchant/dashboard
+          - generic [ref=f43e10]: 📊
+          - generic [ref=f43e11]: Dashboard
+        - link "🍽️ Menu" [ref=f43e12] [cursor=pointer]:
+          - /url: /merchant/menu
+          - generic [ref=f43e13]: 🍽️
+          - generic [ref=f43e14]: Menu
+        - link "📋 Orders" [ref=f43e15] [cursor=pointer]:
+          - /url: /merchant/orders
+          - generic [ref=f43e16]: 📋
+          - generic [ref=f43e17]: Orders
+        - link "👥 Customers" [ref=f43e18] [cursor=pointer]:
+          - /url: /merchant/customers
+          - generic [ref=f43e19]: 👥
+          - generic [ref=f43e20]: Customers
+        - link "🏷️ Discounts" [ref=f43e21] [cursor=pointer]:
+          - /url: /merchant/discounts
+          - generic [ref=f43e22]: 🏷️
+          - generic [ref=f43e23]: Discounts
+        - link "🚚 Delivery" [ref=f43e24] [cursor=pointer]:
+          - /url: /merchant/delivery
+          - generic [ref=f43e25]: 🚚
+          - generic [ref=f43e26]: Delivery
+        - link "⚙️ Settings" [ref=f43e27] [cursor=pointer]:
+          - /url: /merchant/settings
+          - generic [ref=f43e28]: ⚙️
+          - generic [ref=f43e29]: Settings
+        - link "📈 Reports" [ref=f43e30] [cursor=pointer]:
+          - /url: /merchant/reports
+          - generic [ref=f43e31]: 📈
+          - generic [ref=f43e32]: Reports
+  - generic [ref=f43e33]:
+    - banner [ref=f43e34]:
+      - generic [ref=f43e35]:
+        - link "🔔" [ref=f43e36] [cursor=pointer]:
+          - /url: /merchant/orders
+        - button "T Tom Baker" [ref=f43e38] [cursor=pointer]:
+          - generic [ref=f43e39]: T
+          - generic [ref=f43e40]: Tom Baker
+    - main [ref=f43e41]:
+      - generic [ref=f43e43]:
+        - heading "Dashboard" [level=1] [ref=f43e44]
+        - generic [ref=f43e45]:
+          - generic [ref=f43e47]:
+            - generic [ref=f43e48]:
+              - paragraph [ref=f43e49]: Today's Sales
+              - paragraph [ref=f43e50]: £3.68
+            - generic [ref=f43e51]: 💰
+          - generic [ref=f43e53]:
+            - generic [ref=f43e54]:
+              - paragraph [ref=f43e55]: Total Orders
+              - paragraph [ref=f43e56]: "1"
+              - paragraph [ref=f43e57]: ↑ 12% from last week
+            - generic [ref=f43e58]: 📋
+          - generic [ref=f43e60]:
+            - generic [ref=f43e61]:
+              - paragraph [ref=f43e62]: Avg Order Value
+              - paragraph [ref=f43e63]: £24.56
+            - generic [ref=f43e64]: 📊
+          - generic [ref=f43e66]:
+            - generic [ref=f43e67]:
+              - paragraph [ref=f43e68]: Weekly Sales
+              - paragraph [ref=f43e69]: £24.56
+              - paragraph [ref=f43e70]: ↑ 8%
+            - generic [ref=f43e71]: 📈
+        - generic [ref=f43e72]:
+          - generic [ref=f43e73]:
+            - generic [ref=f43e74]:
+              - heading "Recent Orders" [level=3] [ref=f43e75]
+              - link "View All" [ref=f43e76] [cursor=pointer]:
+                - /url: /merchant/orders
+            - generic [ref=f43e77]:
+              - generic [ref=f43e78]:
+                - generic [ref=f43e79]:
+                  - paragraph [ref=f43e80]: "Order #7"
+                  - paragraph [ref=f43e81]: £11.99 · 12:05:47 PM
+                - generic [ref=f43e82]: Pending
+              - generic [ref=f43e84]:
+                - generic [ref=f43e85]:
+                  - paragraph [ref=f43e86]: "Order #6"
+                  - paragraph [ref=f43e87]: £10.79 · 12:05:47 PM
+                - generic [ref=f43e88]: Pending
+              - generic [ref=f43e90]:
+                - generic [ref=f43e91]:
+                  - paragraph [ref=f43e92]: "Order #5"
+                  - paragraph [ref=f43e93]: £11.99 · 12:05:25 PM
+                - generic [ref=f43e94]: Accepted
+              - generic [ref=f43e96]:
+                - generic [ref=f43e97]:
+                  - paragraph [ref=f43e98]: "Order #4"
+                  - paragraph [ref=f43e99]: £10.79 · 12:05:12 PM
+                - generic [ref=f43e100]: Pending
+              - generic [ref=f43e102]:
+                - generic [ref=f43e103]:
+                  - paragraph [ref=f43e104]: "Order #3"
+                  - paragraph [ref=f43e105]: £18.58 · 12:04:54 PM
+                - generic [ref=f43e106]: Pending
+          - generic [ref=f43e108]:
+            - heading "Quick Actions" [level=3] [ref=f43e109]
+            - generic [ref=f43e110]:
+              - link [ref=f43e111] [cursor=pointer]:
+                - /url: /merchant/menu
+                - paragraph [ref=f43e112]: 🍽️
+                - paragraph [ref=f43e113]: Manage Menu
+              - link [ref=f43e114] [cursor=pointer]:
+                - /url: /merchant/discounts
+                - paragraph [ref=f43e115]: 🏷️
+                - paragraph [ref=f43e116]: Promos
+              - link [ref=f43e117] [cursor=pointer]:
+                - /url: /merchant/settings
+                - paragraph [ref=f43e118]: ⚙️
+                - paragraph [ref=f43e119]: Settings
+              - link [ref=f43e120] [cursor=pointer]:
+                - /url: /merchant/reports
+                - paragraph [ref=f43e121]: 📈
+                - paragraph [ref=f43e122]: Reports
