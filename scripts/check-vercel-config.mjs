@@ -25,12 +25,12 @@ if (config.outputDirectory !== "dist") {
   errors.push(`outputDirectory: expected "dist", got ${JSON.stringify(config.outputDirectory)}`);
 }
 
-if (config.functions) {
-  errors.push("functions: must NOT be present (Express preset handles function deployment)");
+if (!config.functions || !config.functions["dist/index.js"]) {
+  errors.push('functions["dist/index.js"]: missing — serverless function entrypoint required');
 }
 
-if (!config.buildCommand || !config.buildCommand.includes("dist/index.js")) {
-  errors.push("buildCommand: must create dist/index.js entrypoint for Express preset");
+if (!config.buildCommand || config.buildCommand !== "npm run build") {
+  errors.push('buildCommand: expected "npm run build", got ' + JSON.stringify(config.buildCommand));
 }
 
 const hasApiRewrite = config.rewrites?.some(

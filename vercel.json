@@ -6,6 +6,12 @@
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/api" }
   ],
+  "functions": {
+    "dist/index.js": {
+      "memory": 512,
+      "maxDuration": 30
+    }
+  },
   "env": {
     "NODE_ENV": "production"
   }
