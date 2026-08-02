@@ -1,19 +1,11 @@
 {
   "version": 2,
-  "framework": null,
-  "buildCommand": "npm run build",
+  "buildCommand": "npm run build && mkdir -p dist/server dist/client && cp -r server/dist/* dist/server/ && cp -r client/dist/ dist/client/dist/ && printf '%s\n' 'import { app } from \"./server/app.js\";' 'export default app;' > dist/index.js",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/api" }
   ],
-  "functions": {
-    "api/index.js": {
-      "memory": 512,
-      "maxDuration": 30,
-      "includeFiles": "client/dist/**"
-    }
-  },
   "env": {
     "NODE_ENV": "production"
   }

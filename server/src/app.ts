@@ -9,8 +9,11 @@ import { config } from "./config.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-// From server/dist/app.js or server/src/app.ts → ../../client/dist = <root>/client/dist
-const clientDistPath = join(__dirname, "../../client/dist");
+// On Vercel, server code lives in dist/server/ and client is at dist/client/dist/
+// Locally, server/dist/ needs ../../client/dist to reach <root>/client/dist
+const clientDistPath = process.env["VERCEL"] === "1"
+  ? join(__dirname, "../client/dist")
+  : join(__dirname, "../../client/dist");
 
 const app = express();
 
