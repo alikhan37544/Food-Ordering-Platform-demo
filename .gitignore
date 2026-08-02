@@ -11,3 +11,8 @@ coverage/
 .vite/
 .nyc_output/
 .turbo/
+.playwright-mcp/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
