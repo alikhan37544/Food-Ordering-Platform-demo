@@ -16,11 +16,16 @@ const clientDistPath = process.env["VERCEL"] === "1"
   ? join(__dirname, "../client/dist")
   : join(__dirname, "../../client/dist");
 
+const dbReady = process.env["VERCEL"] === "1"
+  ? initDb().catch((err) => console.error("DB init failed:", err))
+  : Promise.resolve();
+
 const app = express();
 
-// Auto-init DB schema on Vercel (no manual seed step)
 if (process.env["VERCEL"] === "1") {
-  initDb().catch((err) => console.error("DB init failed:", err));
+  app.use((_req, _res, next) => {
+    dbReady.then(() => next(), () => next());
+  });
 }
 
 // CORS
