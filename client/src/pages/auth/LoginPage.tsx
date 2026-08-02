@@ -1,52 +1,114 @@
-import React, { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { useAuth } from '../../hooks/useAuth';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { Card } from '../../components/ui/Card';
+import React, { useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../hooks/useAuth'
+import { Button } from '../../components/ui/Button'
+import { Input } from '../../components/ui/Input'
+import { Card } from '../../components/ui/Card'
 
-export function LoginPage() {
-  const { login, loginAsGuest } = useAuth();
-  const [searchParams] = useSearchParams();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+type Role = 'customer' | 'merchant' | 'superadmin'
 
-  const returnUrl = searchParams.get('return') ?? '/';
+interface RoleConfig {
+  bgClass: string
+  icon: string
+  heading: string
+  subtext: string
+  badgeLabel: string | null
+  ctaLabel: string
+  showGuestSocial: boolean
+  title: string
+}
+
+const roleConfig: Record<Role, RoleConfig> = {
+  customer: {
+    bgClass: 'bg-[var(--color-surface)]',
+    icon: '🍔',
+    heading: 'Sign in to order',
+    subtext: 'Welcome back! Order your favourites.',
+    badgeLabel: null,
+    ctaLabel: 'Sign In',
+    showGuestSocial: true,
+    title: 'Burger Republic — Customer Login',
+  },
+  merchant: {
+    bgClass: 'bg-[var(--color-primary-light)]',
+    icon: '🏪',
+    heading: 'Owner Portal',
+    subtext: 'Manage your restaurant — orders, stats, menu',
+    badgeLabel: 'Owner',
+    ctaLabel: 'Sign In to Owner Portal',
+    showGuestSocial: false,
+    title: 'Burger Republic — Owner Portal',
+  },
+  superadmin: {
+    bgClass: 'bg-[var(--color-secondary)]',
+    icon: '🛡️',
+    heading: 'Platform Administration',
+    subtext: 'Super Admin — manage users, businesses, and platform settings',
+    badgeLabel: 'Super Admin',
+    ctaLabel: 'Sign In to Admin Panel',
+    showGuestSocial: false,
+    title: 'Burger Republic — Platform Administration',
+  },
+}
+
+interface LoginPageProps {
+  role?: Role
+}
+
+export function LoginPage({ role = 'customer' }: LoginPageProps) {
+  const config = roleConfig[role]
+  const { login, loginAsGuest } = useAuth()
+  const [searchParams] = useSearchParams()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const returnUrl = searchParams.get('return') ?? '/'
+
+  useEffect(() => {
+    document.title = config.title
+  }, [config.title])
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
+    e.preventDefault()
+    setError(null)
+    setLoading(true)
     try {
-      await login(email, password, returnUrl);
+      await login(email, password, returnUrl)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
+      setError(err instanceof Error ? err.message : 'Login failed')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   const handleGuest = async () => {
-    setError(null);
-    setLoading(true);
+    setError(null)
+    setLoading(true)
     try {
-      await loginAsGuest();
+      await loginAsGuest()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Guest login failed');
+      setError(err instanceof Error ? err.message : 'Guest login failed')
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-surface)] px-4">
+    <div className={`min-h-screen flex items-center justify-center ${config.bgClass} px-4`}>
       <Card className="w-full max-w-md" padding="lg">
         <div className="text-center mb-6">
-          <span className="text-4xl">🍔</span>
-          <h1 className="text-2xl font-bold text-[var(--color-text-primary)] mt-2">Welcome Back</h1>
-          <p className="text-sm text-[var(--color-text-secondary)] mt-1">Sign in to your account</p>
+          <span className="text-4xl">{config.icon}</span>
+          <div className="flex items-center justify-center gap-2 mt-2">
+            <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{config.heading}</h1>
+            {config.badgeLabel && (
+              <span className="rounded-full px-2 py-0.5 text-xs font-medium bg-[var(--color-primary)] text-white">
+                {config.badgeLabel}
+              </span>
+            )}
+          </div>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-1">{config.subtext}</p>
         </div>
 
         {error && (
@@ -73,40 +135,44 @@ export function LoginPage() {
             required
           />
           <Button type="submit" variant="primary" className="w-full" loading={loading}>
-            Sign In
+            {config.ctaLabel}
           </Button>
         </form>
 
-        <div className="mt-4 space-y-3">
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[var(--color-border)]" />
+        {config.showGuestSocial && (
+          <div className="mt-4 space-y-3">
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-[var(--color-border)]" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-[var(--color-surface-raised)] px-2 text-[var(--color-text-secondary)]">or</span>
+              </div>
             </div>
-            <div className="relative flex justify-center text-xs">
-              <span className="bg-[var(--color-surface-raised)] px-2 text-[var(--color-text-secondary)]">or</span>
-            </div>
+
+            <Button variant="outline" className="w-full" onClick={handleGuest} loading={loading}>
+              Continue as Guest
+            </Button>
+
+            <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
+              Login with Google
+            </Button>
+
+            <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
+              Login with Apple
+            </Button>
           </div>
+        )}
 
-          <Button variant="outline" className="w-full" onClick={handleGuest} loading={loading}>
-            Continue as Guest
-          </Button>
-
-          <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
-            Login with Google
-          </Button>
-
-          <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
-            Login with Apple
-          </Button>
-        </div>
-
-        <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
-          Don't have an account?{' '}
-          <Link to="/register" className="text-[var(--color-primary)] font-medium hover:underline">
-            Register
-          </Link>
-        </p>
+        {role === 'customer' && (
+          <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
+            Don't have an account?{' '}
+            <Link to="/register" className="text-[var(--color-primary)] font-medium hover:underline">
+              Register
+            </Link>
+          </p>
+        )}
       </Card>
     </div>
-  );
+  )
 }
