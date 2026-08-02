@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "buildCommand": "npm run build && mkdir -p dist/server dist/client && cp -r server/dist/* dist/server/ && cp -r client/dist/ dist/client/dist/ && printf '%s\n' 'import { app } from \"./server/app.js\";' 'export default app;' > dist/index.js",
+  "buildCommand": "npm run build && ls -la server/dist/ && mkdir -p dist/server && cp -r server/dist/. dist/server/ && mkdir -p dist/client/dist && cp -r client/dist/. dist/client/dist/ && printf '%s\\n' 'import { app } from \"./server/app.js\";' 'export default app;' > dist/index.js && echo 'deploy ready' && ls dist/index.js",
   "outputDirectory": "dist",
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
