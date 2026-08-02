@@ -64,7 +64,7 @@ export function LoginPage({ role = 'customer' }: LoginPageProps) {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const returnUrl = searchParams.get('return') ?? '/'
+  const returnUrl = searchParams.get('return') ?? undefined
 
   useEffect(() => {
     document.title = config.title
@@ -134,7 +134,7 @@ export function LoginPage({ role = 'customer' }: LoginPageProps) {
             placeholder="Your password"
             required
           />
-          <Button type="submit" variant="primary" className="w-full" loading={loading}>
+          <Button type="submit" variant="primary" size="lg" className="w-full" loading={loading}>
             {config.ctaLabel}
           </Button>
         </form>
@@ -150,15 +150,15 @@ export function LoginPage({ role = 'customer' }: LoginPageProps) {
               </div>
             </div>
 
-            <Button variant="outline" className="w-full" onClick={handleGuest} loading={loading}>
+            <Button variant="outline" size="lg" className="w-full" onClick={handleGuest} loading={loading}>
               Continue as Guest
             </Button>
 
-            <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
+            <Button variant="ghost" size="lg" className="w-full" onClick={handleGuest} loading={loading}>
               Login with Google
             </Button>
 
-            <Button variant="ghost" className="w-full" onClick={handleGuest} loading={loading}>
+            <Button variant="ghost" size="lg" className="w-full" onClick={handleGuest} loading={loading}>
               Login with Apple
             </Button>
           </div>
