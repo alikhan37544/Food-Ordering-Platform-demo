@@ -1,6 +1,7 @@
 // no-excuse-ok: any — seed file with explicit literal data, no external input
 // Burger Republic — single-burger-joint seed data (GBP, UK, async postgres.js)
-import { getDb } from "./connection.js";
+import { getSeedDb } from "./connection.js";
+import { assertSeedAllowed } from "./seed-guard.js";
 import { hashPasswordSync } from "../utils/password.js";
 import { logger } from "../utils/logger.js";
 import { IMAGE_URLS } from "./images.js";
@@ -15,7 +16,8 @@ function ids(rows: readonly Record<string, unknown>[]): number[] {
 // ─── seed ───────────────────────────────────────────────────────────────────
 
 export async function seed(): Promise<void> {
-  const sql = getDb();
+  const url = assertSeedAllowed(process.env as Record<string, string | undefined>);
+  const sql = getSeedDb(url);
 
   // ── clear all tables (child tables first) ─────────────────────────────
 

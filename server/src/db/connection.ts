@@ -37,6 +37,22 @@ export async function initDb(): Promise<void> {
   await db.unsafe(schema);
 }
 
+export function getSeedDb(url: string): ReturnType<typeof postgres> {
+  return postgres(url, {
+    max: 1,
+    idle_timeout: 30,
+    connect_timeout: 10,
+    prepare: false,
+    onnotice: () => {},
+    types: {
+      numeric: {
+        from: [1700],
+        parse: (value: string) => parseFloat(value),
+      },
+    },
+  });
+}
+
 export async function healthCheck(): Promise<boolean> {
   try {
     const db = getDb();
