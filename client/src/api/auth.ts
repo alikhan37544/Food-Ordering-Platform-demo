@@ -50,5 +50,5 @@ export function changePassword(data: {
   currentPassword: string;
   newPassword: string;
 }) {
-  return put<ApiResponse<null>>('/auth/change-password', data);
+  return post<ApiResponse<null>>('/auth/change-password', data);
 }

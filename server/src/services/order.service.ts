@@ -131,6 +131,18 @@ export async function placeOrder(
 
         unitPrice = variant["price"] as number;
         variantName = variant["name"] as string;
+      } else {
+        // Fallback to cheapest available variant when no variantId specified
+        const [fallbackVariant] = await tx`
+          SELECT price, name FROM product_variants
+          WHERE product_id = ${item.productId} AND is_available = TRUE
+          ORDER BY price ASC LIMIT 1
+        ` as Array<Record<string, unknown>> | undefined[];
+
+        if (fallbackVariant !== undefined) {
+          unitPrice = fallbackVariant["price"] as number;
+          variantName = fallbackVariant["name"] as string;
+        }
       }
 
       // Process extras
@@ -291,6 +303,11 @@ export async function placeOrder(
 
     const orderId = orderResult.id;
 
+    // Record initial 'pending' status in history
+    await tx`
+      INSERT INTO order_status_history (order_id, status) VALUES (${orderId}, 'pending')
+    `;
+
     // Create order items with nutrition snapshot
     for (const item of resolvedItems) {
       const [itemResult] = await tx`
@@ -351,20 +368,59 @@ export async function getOrder(
 export async function listOrders(params: {
   readonly status?: string;
   readonly userId?: number;
-}): Promise<readonly Record<string, unknown>[]> {
+  readonly page?: number;
+  readonly limit?: number;
+}): Promise<{
+  readonly data: readonly Record<string, unknown>[];
+  readonly total: number;
+  readonly page: number;
+  readonly limit: number;
+  readonly totalPages: number;
+}> {
   const db = getDb();
+  const page = params.page ?? 1;
+  const limit = params.limit ?? 20;
+  const offset = (page - 1) * limit;
 
-  let query = db`SELECT * FROM orders WHERE 1=1`;
+  const whereConditions: Array<
+    [template: ReturnType<typeof db>, values: readonly unknown[]]
+  > = [];
+  whereConditions.push([db`1=1`, []]);
 
   if (params.status !== undefined) {
-    query = db`${query} AND status = ${params.status}`;
+    whereConditions.push([db`AND status = ${params.status}`, []]);
   }
 
   if (params.userId !== undefined) {
-    query = db`${query} AND user_id = ${params.userId}`;
+    whereConditions.push([db`AND user_id = ${params.userId}`, []]);
   }
 
-  query = db`${query} ORDER BY created_at DESC`;
+  let countQuery = db`SELECT COUNT(*) as total FROM orders WHERE `;
+  let first = true;
+  for (const [template] of whereConditions) {
+    if (first) {
+      countQuery = db`${countQuery} ${template}`;
+      first = false;
+    } else {
+      countQuery = db`${countQuery} ${template}`;
+    }
+  }
+  const [countRow] = (await countQuery) as Array<{ total: string }>;
+  const total = parseInt(countRow.total, 10);
+
+  let query = db`SELECT * FROM orders WHERE `;
+
+  first = true;
+  for (const [template] of whereConditions) {
+    if (first) {
+      query = db`${query} ${template}`;
+      first = false;
+    } else {
+      query = db`${query} ${template}`;
+    }
+  }
+
+  query = db`${query} ORDER BY created_at DESC LIMIT ${limit} OFFSET ${offset}`;
 
   const orders = (await query) as readonly Record<string, unknown>[];
 
@@ -383,10 +439,18 @@ export async function listOrders(params: {
     itemsByOrder.get(oid)!.push(item);
   }
 
-  return orders.map((order) => ({
+  const result = orders.map((order) => ({
     ...order,
     items: itemsByOrder.get(order["id"] as number) ?? [],
   }));
+
+  return {
+    data: result,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
 }
 
 export async function updateOrderStatus(
@@ -421,6 +485,11 @@ export async function updateOrderStatus(
   const updatedOrder = await db.begin(async (tx) => {
     await tx`
       UPDATE orders SET status = ${newStatus}, updated_at = NOW() WHERE id = ${orderId}
+    `;
+
+    // Record status change in history
+    await tx`
+      INSERT INTO order_status_history (order_id, status) VALUES (${orderId}, ${newStatus})
     `;
 
     // Decrement stock on acceptance
@@ -498,9 +567,9 @@ export async function updateOrderStatus(
 export async function getOrderTracking(
   orderId: number,
 ): Promise<Record<string, unknown>> {
-  const order = await buildOrderView(getDb(), orderId);
+  const db = getDb();
+  const order = await buildOrderView(db, orderId);
 
-  const timeline: Array<{ readonly status: string; readonly label: string; readonly completed: boolean }> = [];
   const statusFlow: readonly string[] = [
     "pending",
     "accepted",
@@ -508,8 +577,52 @@ export async function getOrderTracking(
     "ready",
     "out_for_delivery",
     "delivered",
+    "completed",
   ];
-  const currentIdx = statusFlow.indexOf(order["status"] as string);
+
+  const history = (await db`
+    SELECT status, created_at FROM order_status_history
+    WHERE order_id = ${orderId}
+    ORDER BY created_at, id
+  `) as readonly { status: string; created_at: string }[];
+
+  const timestamps: Record<string, string> = {};
+  for (const h of history) {
+    timestamps[h.status] = h.created_at;
+  }
+
+  const currentStatus = order["status"] as string;
+  const terminalStatuses = new Set(["cancelled", "refunded"]);
+  const isTerminal = terminalStatuses.has(currentStatus);
+
+  let completedThroughIdx: number;
+  if (isTerminal) {
+    let lastFlowStatus: string | null = null;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const hs = history[i];
+      if (
+        hs !== undefined &&
+        hs.status !== currentStatus &&
+        statusFlow.includes(hs.status)
+      ) {
+        lastFlowStatus = hs.status;
+        break;
+      }
+    }
+    completedThroughIdx =
+      lastFlowStatus !== null ? statusFlow.indexOf(lastFlowStatus) : -1;
+  } else {
+    completedThroughIdx = statusFlow.indexOf(currentStatus);
+    if (completedThroughIdx === -1) {
+      completedThroughIdx = -1;
+    }
+  }
+
+  const timeline: Array<{
+    readonly status: string;
+    readonly label: string;
+    readonly completed: boolean;
+  }> = [];
 
   for (let i = 0; i < statusFlow.length; i++) {
     const status = statusFlow[i];
@@ -517,11 +630,11 @@ export async function getOrderTracking(
     timeline.push({
       status,
       label: status.replace(/_/g, " "),
-      completed: currentIdx >= i,
+      completed: completedThroughIdx >= i,
     });
   }
 
-  return { ...order, timeline };
+  return { ...order, timeline, timestamps };
 }
 
 export async function reorderItems(
@@ -542,6 +655,28 @@ export async function reorderItems(
     SELECT * FROM order_items WHERE order_id = ${orderId}
   ` as readonly Record<string, unknown>[];
 
+  const itemIds = items.map((i) => i["id"] as number);
+  const extrasByItemId = new Map<
+    number,
+    { extraId: number }[]
+  >();
+  if (itemIds.length > 0) {
+    const allExtras = await db`
+      SELECT oie.*, oi.id as order_item_id
+      FROM order_item_extras oie
+      JOIN order_items oi ON oie.order_item_id = oi.id
+      WHERE oi.order_id = ${orderId}
+    ` as readonly Record<string, unknown>[];
+
+    for (const extra of allExtras) {
+      const oiId = extra["order_item_id"] as number;
+      if (!extrasByItemId.has(oiId)) extrasByItemId.set(oiId, []);
+      extrasByItemId.get(oiId)!.push({
+        extraId: extra["product_extra_id"] as number,
+      });
+    }
+  }
+
   const placeOrderItems: PlaceOrderItem[] = items.map((item) => ({
     productId: item["product_id"] as number,
     variantId: (item["product_variant_id"] ?? undefined) as
@@ -551,6 +686,9 @@ export async function reorderItems(
     specialInstructions: (item["special_instructions"] ?? undefined) as
       | string
       | undefined,
+    extras:
+      extrasByItemId.get(item["id"] as number) ??
+      undefined,
   }));
 
   return placeOrder({

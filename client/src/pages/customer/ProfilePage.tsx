@@ -3,6 +3,7 @@ import { MapPin, Bell } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import * as authApi from '../../api/auth';
 import * as addressesApi from '../../api/addresses';
+import * as usersApi from '../../api/users';
 import * as loyaltyApi from '../../api/loyalty';
 import * as notificationsApi from '../../api/notifications';
 import type { SavedAddress, Notification, User } from '../../types';
@@ -55,8 +56,14 @@ function ProfileTab({ user }: { user: User }) {
 
   const handleSave = async () => {
     setSaving(true);
-    showToast({ type: 'success', message: 'Profile updated!' });
-    setSaving(false);
+    try {
+      await usersApi.updateProfile({ name, phone, birthday, marketing_opt_in: marketing });
+      showToast({ type: 'success', message: 'Profile updated!' });
+    } catch {
+      showToast({ type: 'error', message: 'Failed to update profile' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleChangePassword = async (e: React.FormEvent) => {
@@ -194,7 +201,7 @@ function AddressesTab() {
 }
 
 function LoyaltyTab() {
-  const [balance, setBalance] = useState<{ points: number; pending_points: number } | null>(null);
+  const [balance, setBalance] = useState<{ balance: number } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -210,7 +217,7 @@ function LoyaltyTab() {
     <div className="space-y-6">
       <Card className="text-center py-8">
         <p className="text-sm text-[var(--color-text-secondary)] mb-2">Your Points Balance</p>
-        <p className="text-5xl font-bold text-[var(--color-primary)]">{balance?.points ?? 0}</p>
+        <p className="text-5xl font-bold text-[var(--color-primary)]">{balance?.balance ?? 0}</p>
         <p className="text-sm text-[var(--color-text-muted)] mt-2">Earn 1 point per £1 spent</p>
       </Card>
     </div>

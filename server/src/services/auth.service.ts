@@ -42,7 +42,7 @@ export async function registerUser(params: {
 
   const [inserted] = await db`
     INSERT INTO users (email, name, password_hash, phone, role, referral_code, referred_by)
-    VALUES (${params.email}, ${params.name}, ${passwordHash}, ${params.phone ?? null}, ${params.role ?? "customer"}, ${code}, ${referredBy})
+    VALUES (${params.email}, ${params.name}, ${passwordHash}, ${params.phone ?? null}, 'customer', ${code}, ${referredBy})
     RETURNING id
   `;
 
@@ -64,7 +64,7 @@ export async function registerUser(params: {
 
   const tokenPayload: JwtPayload = {
     userId,
-    role: (params.role ?? "customer") as UserRole,
+    role: "customer" as UserRole,
     
   };
 

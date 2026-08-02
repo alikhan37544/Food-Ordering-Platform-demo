@@ -63,6 +63,18 @@ const searchQuerySchema = z.object({
     .optional()
     .transform((v) => (v !== undefined ? parseInt(v, 10) : undefined)),
   search: z.string().optional(),
+  page: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().positive())
+    .optional()
+    .default("1"),
+  limit: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(100))
+    .optional()
+    .default("20"),
 });
 
 // List products
@@ -73,14 +85,27 @@ router.get(
     const query = req.query as {
       category_id?: string;
       search?: string;
+      page?: string;
+      limit?: string;
     };
-    const products = await productService.listProducts({
+    const page = query.page !== undefined ? parseInt(query.page, 10) : 1;
+    const limit = query.limit !== undefined ? parseInt(query.limit, 10) : 20;
+    const result = await productService.listProducts({
       category_id: query.category_id !== undefined
         ? parseInt(query.category_id, 10)
         : undefined,
       search: query.search,
+      page,
+      limit,
     });
-    res.json({ success: true, data: products });
+    res.json({
+      success: true,
+      data: result.data,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+    });
   }),
 );
 

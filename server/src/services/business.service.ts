@@ -1,9 +1,10 @@
 import { getDb } from "../db/connection.js";
+import { NotFoundError } from "../utils/AppError.js";
 
 // Single-business mode: business config is derived from environment/config,
-// not a database table. These functions provide compatibility stubs.
+// not a database table. This mutable object allows suspend/reactivate/white-label updates.
 
-const SINGLE_BUSINESS = {
+const currentBusiness: Record<string, unknown> = {
   id: 1,
   name: "Burger Republic",
   slug: "burger-republic",
@@ -20,17 +21,17 @@ const SINGLE_BUSINESS = {
   min_order_amount: 0,
   tax_rate: 20,
   is_active: true,
+  created_at: new Date().toISOString(),
 };
 
 export async function listBusinesses(): Promise<readonly Record<string, unknown>[]> {
-  return [SINGLE_BUSINESS];
+  return [currentBusiness];
 }
 
 export async function getBusinessBySlug(
   slug: string,
 ): Promise<Record<string, unknown>> {
-  if (slug !== SINGLE_BUSINESS.slug) {
-    // If a businesses table exists, try that first
+  if (slug !== (currentBusiness.slug as string)) {
     const db = getDb();
     try {
       const [business] = await db`
@@ -41,13 +42,13 @@ export async function getBusinessBySlug(
       // Table may not exist — fall through
     }
   }
-  return SINGLE_BUSINESS;
+  return currentBusiness;
 }
 
 export async function getBusinessConfig(
   slug: string,
 ): Promise<Record<string, unknown>> {
-  if (slug !== SINGLE_BUSINESS.slug) {
+  if (slug !== (currentBusiness.slug as string)) {
     const db = getDb();
     try {
       const [business] = await db`
@@ -59,13 +60,13 @@ export async function getBusinessConfig(
       // Table may not exist — fall through
     }
   }
-  return SINGLE_BUSINESS;
+  return currentBusiness;
 }
 
 export async function getBusinessById(
   id: number,
 ): Promise<Record<string, unknown>> {
-  if (id === SINGLE_BUSINESS.id) return SINGLE_BUSINESS;
+  if (id === (currentBusiness.id as number)) return currentBusiness;
   const db = getDb();
   try {
     const [business] = await db`
@@ -75,5 +76,16 @@ export async function getBusinessById(
   } catch {
     // Table may not exist — fall through
   }
-  return SINGLE_BUSINESS;
+  throw new NotFoundError(`Business ${id} not found`);
+}
+
+export async function updateBusiness(
+  id: number,
+  updates: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  if (id !== (currentBusiness.id as number)) {
+    throw new NotFoundError(`Business ${id} not found`);
+  }
+  Object.assign(currentBusiness, updates);
+  return currentBusiness;
 }

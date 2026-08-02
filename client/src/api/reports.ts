@@ -6,38 +6,68 @@ export interface ReportParams {
   to?: string;
 }
 
+// ── Sales Report ──
 export interface SalesReport {
-  total_sales: number;
   order_count: number;
+  total_sales: number;
   average_order_value: number;
-  by_date: { date: string; total: number; count: number }[];
-}
-
-export interface ProductReport {
-  product_id: number;
-  product_name: string;
-  quantity_sold: number;
-  revenue: number;
-}
-
-export interface CustomerReport {
-  user_id: number;
-  user_name: string;
-  total_orders: number;
-  total_spent: number;
-  last_order_date: string;
-}
-
-export interface VatReport {
+  total_discounts: number;
   total_tax: number;
-  by_month: { month: string; tax: number }[];
+  total_delivery_fees: number;
+  dataPoints: Array<{
+    period: string;
+    orders: number;
+    revenue: number;
+  }>;
+  period: { from: string; to: string };
 }
 
+// ── Product Report (array) ──
+export interface ProductReport {
+  product_name: string;
+  order_count: number;
+  total_quantity: number;
+  total_revenue: number;
+}
+
+// ── Customer Report (object with nested arrays) ──
+export interface CustomerReport {
+  topCustomers: Array<{
+    id: number;
+    name: string;
+    email: string;
+    order_count: number;
+    total_spend: number;
+  }>;
+  newVsReturning: Array<{
+    type: string;
+    customer_count: number;
+  }>;
+}
+
+// ── VAT Report ──
+export interface VatReport {
+  taxable_orders: number;
+  total_subtotal: number;
+  total_discounts: number;
+  total_delivery_fees: number;
+  total_tax_collected: number;
+  total_gross: number;
+  period: { from: string; to: string };
+}
+
+// ── Payment Report ──
 export interface PaymentReport {
-  delivery_count: number;
-  collection_count: number;
-  promo_usage_count: number;
-  by_method: { method: string; count: number; total: number }[];
+  byType: Array<{
+    order_type: string;
+    count: number;
+    revenue: number;
+  }>;
+  promoUsage: {
+    orders_with_promo: number;
+    total_discount_amount: number;
+  };
+  period: { from: string; to: string };
 }
 
 export function getSales(params?: ReportParams) {
@@ -55,7 +85,7 @@ export function getProducts(params?: ReportParams) {
 }
 
 export function getCustomers(params?: ReportParams) {
-  return get<ApiResponse<CustomerReport[]>>(
+  return get<ApiResponse<CustomerReport>>(
     '/reports/customers',
     params as Record<string, unknown>
   );

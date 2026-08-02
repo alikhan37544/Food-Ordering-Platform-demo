@@ -21,6 +21,7 @@ export async function seed(): Promise<void> {
 
   logger.info("Clearing existing data...");
 
+  await sql`DELETE FROM order_status_history`;
   await sql`DELETE FROM order_item_extras`;
   await sql`DELETE FROM order_items`;
   await sql`DELETE FROM orders`;
@@ -46,6 +47,7 @@ export async function seed(): Promise<void> {
   await sql`ALTER SEQUENCE orders_id_seq RESTART WITH 1`;
   await sql`ALTER SEQUENCE order_items_id_seq RESTART WITH 1`;
   await sql`ALTER SEQUENCE order_item_extras_id_seq RESTART WITH 1`;
+  await sql`ALTER SEQUENCE order_status_history_id_seq RESTART WITH 1`;
   await sql`ALTER SEQUENCE promo_codes_id_seq RESTART WITH 1`;
   await sql`ALTER SEQUENCE reviews_id_seq RESTART WITH 1`;
   await sql`ALTER SEQUENCE saved_addresses_id_seq RESTART WITH 1`;
@@ -287,12 +289,19 @@ export async function seed(): Promise<void> {
   // ═══════════════════════════════════════════════════════════════════════
 
   // Order 1 items (3)
-  await sql`
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const order1ItemRows: any[] = await sql`
     INSERT INTO order_items (order_id, product_id, product_name, variant_name, quantity, unit_price) VALUES
     (${order1Id}, ${pidClassic}, 'Classic Cheeseburger', 'Single', 1, 8.99),
     (${order1Id}, ${pidCheesyFries}, 'Cheesy Fries', 'Regular', 1, 5.49),
     (${order1Id}, ${pidChocShake}, 'Chocolate Shake', 'Regular', 1, 4.99)
+    RETURNING id, product_id
   `;
+  const oi1IdClassic = Number(
+    order1ItemRows.find(
+      (r: Record<string, unknown>) => Number(r["product_id"]) === pidClassic,
+    )!["id"],
+  );
 
   // Order 2 items (2)
   await sql`
@@ -302,10 +311,78 @@ export async function seed(): Promise<void> {
   `;
 
   // Order 3 items (2)
-  await sql`
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const order3ItemRows: any[] = await sql`
     INSERT INTO order_items (order_id, product_id, product_name, variant_name, quantity, unit_price) VALUES
     (${order3Id}, ${pidVeggie}, 'Veggie Stack', 'Single', 1, 8.99),
     (${order3Id}, ${pidSweetPotato}, 'Sweet Potato Fries', 'Regular', 1, 4.99)
+    RETURNING id, product_id
+  `;
+  const oi3IdVeggie = Number(
+    order3ItemRows.find(
+      (r: Record<string, unknown>) => Number(r["product_id"]) === pidVeggie,
+    )!["id"],
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // ORDER ITEM EXTRAS
+  // ═══════════════════════════════════════════════════════════════════════
+
+  // Order 1: Extra Cheese on Classic Cheeseburger
+  await sql`
+    INSERT INTO order_item_extras (order_item_id, product_extra_id, name, price) VALUES
+    (${oi1IdClassic}, 2, 'Extra Cheese', 1.00)
+  `;
+
+  // Order 3: Avocado on Veggie Stack
+  await sql`
+    INSERT INTO order_item_extras (order_item_id, product_extra_id, name, price) VALUES
+    (${oi3IdVeggie}, 3, 'Avocado', 1.50)
+  `;
+
+  // Update unit_price for items that have extras
+  await sql`UPDATE order_items SET unit_price = 9.99 WHERE id = ${oi1IdClassic}`;
+  await sql`UPDATE order_items SET unit_price = 10.49 WHERE id = ${oi3IdVeggie}`;
+
+  // Update order totals with 20% VAT:
+  // Order 1: subtotal 20.47, tax 4.09, total 24.56
+  await sql`
+    UPDATE orders SET subtotal = 20.47, tax = 4.09, total = 24.56
+    WHERE id = ${order1Id}
+  `;
+  // Order 2: subtotal 19.48, tax 3.90, total 23.38
+  await sql`
+    UPDATE orders SET subtotal = 19.48, tax = 3.90, total = 23.38
+    WHERE id = ${order2Id}
+  `;
+  // Order 3: subtotal 15.48, tax 3.10, total 18.58
+  await sql`
+    UPDATE orders SET subtotal = 15.48, tax = 3.10, total = 18.58
+    WHERE id = ${order3Id}
+  `;
+
+  // ═══════════════════════════════════════════════════════════════════════
+  // ORDER STATUS HISTORY
+  // ═══════════════════════════════════════════════════════════════════════
+
+  // Order 1: pending → completed
+  await sql`
+    INSERT INTO order_status_history (order_id, status, created_at) VALUES
+    (${order1Id}, 'pending', '2025-07-15 19:30:00+01'),
+    (${order1Id}, 'completed', '2025-07-15 20:15:00+01')
+  `;
+
+  // Order 2: pending → preparing
+  await sql`
+    INSERT INTO order_status_history (order_id, status, created_at) VALUES
+    (${order2Id}, 'pending', '2025-07-20 12:00:00+01'),
+    (${order2Id}, 'preparing', '2025-07-20 12:05:00+01')
+  `;
+
+  // Order 3: pending (starts in pending, only initial row)
+  await sql`
+    INSERT INTO order_status_history (order_id, status, created_at) VALUES
+    (${order3Id}, 'pending', ${now})
   `;
 
   // ═══════════════════════════════════════════════════════════════════════

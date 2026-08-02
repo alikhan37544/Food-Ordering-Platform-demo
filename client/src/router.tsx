@@ -50,22 +50,8 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'menu', element: <MenuPage /> },
       { path: 'product/:id', element: <ProductPage /> },
-      {
-        path: 'cart',
-        element: (
-          <ProtectedRoute>
-            <CartPage />
-          </ProtectedRoute>
-        ),
-      },
-      {
-        path: 'checkout',
-        element: (
-          <ProtectedRoute>
-            <CheckoutPage />
-          </ProtectedRoute>
-        ),
-      },
+      { path: 'cart', element: <CartPage /> },
+      { path: 'checkout', element: <CheckoutPage /> },
       { path: 'order/:id', element: <OrderTrackingPage /> },
       {
         path: 'orders',

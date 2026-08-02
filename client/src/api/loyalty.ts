@@ -1,20 +1,28 @@
 import { get, post } from './client';
 import type { ApiResponse } from '../types';
+import type { LoyaltyTransaction } from '../types';
+
+export interface LoyaltyBalance {
+  readonly balance: number;
+  readonly pending_points?: number;
+  readonly transactions: readonly LoyaltyTransaction[];
+}
 
 export function getBalance() {
-  return get<ApiResponse<{ points: number; pending_points: number }>>('/loyalty/balance');
+  return get<ApiResponse<LoyaltyBalance>>('/loyalty/me');
 }
 
 export function redeem(points: number) {
-  return post<ApiResponse<{ redeemed: number; remaining: number }>>('/loyalty/redeem', {
-    points,
-  });
+  return post<ApiResponse<{ redeemed: number; balance: number; worth: number }>>(
+    '/loyalty/me/redeem',
+    { points },
+  );
 }
 
 export function checkBirthday() {
-  return get<ApiResponse<{ is_birthday: boolean; bonus_points: number }>>('/loyalty/birthday');
+  return post<ApiResponse<{ awarded: boolean; points?: number }>>('/loyalty/birthday-check');
 }
 
 export function applyReferral(code: string) {
-  return post<ApiResponse<{ points_earned: number }>>('/loyalty/referral', { code });
+  return post<ApiResponse<null>>(`/loyalty/referral/${code}`);
 }

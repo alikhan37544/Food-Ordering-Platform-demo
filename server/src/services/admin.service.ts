@@ -29,12 +29,22 @@ export async function getDashboardStats(): Promise<Record<string, unknown>> {
   ` as Array<{ total: number }>;
 
   return {
-    totalOrders: parseInt(totalOrders.count, 10),
-    totalRevenue,
-    activeUsers: parseInt(activeUsers.count, 10),
-    ordersToday: parseInt(ordersToday.count, 10),
-    usersToday: parseInt(usersToday.count, 10),
-    revenueToday,
+    total_orders: parseInt(totalOrders.count, 10),
+    total_revenue: totalRevenue,
+    active_users: parseInt(activeUsers.count, 10),
+    orders_today: parseInt(ordersToday.count, 10),
+    users_today: parseInt(usersToday.count, 10),
+    revenue_today: revenueToday,
+    total_businesses: 1,
+    recent_businesses: [
+      {
+        id: 1,
+        name: "Burger Republic",
+        slug: "burger-republic",
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+    ],
   };
 }
 

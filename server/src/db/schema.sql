@@ -110,6 +110,14 @@ CREATE TABLE IF NOT EXISTS order_item_extras (
   price DECIMAL(10,2) NOT NULL
 );
 
+-- Order status history — one row per status change (including 'pending' on creation)
+CREATE TABLE IF NOT EXISTS order_status_history (
+  id SERIAL PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Promo codes (no business_id)
 CREATE TABLE IF NOT EXISTS promo_codes (
   id SERIAL PRIMARY KEY,
@@ -191,6 +199,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- Indexes
 -- ============================================================
 
+CREATE INDEX IF NOT EXISTS idx_osh_order_id ON order_status_history(order_id);
 CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);

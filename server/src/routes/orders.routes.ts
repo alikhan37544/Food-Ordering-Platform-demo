@@ -61,6 +61,18 @@ const statusUpdateSchema = z.object({
 
 const orderQuerySchema = z.object({
   status: z.string().optional(),
+  page: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().positive())
+    .optional()
+    .default("1"),
+  limit: z
+    .string()
+    .transform(Number)
+    .pipe(z.number().int().min(1).max(100))
+    .optional()
+    .default("20"),
 });
 
 // Place order (authenticated or guest with email/name)
@@ -115,18 +127,30 @@ router.get(
   validate(orderQuerySchema, "query"),
   asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const status = (req.query as Record<string, string>)["status"];
+    const query = req.query as Record<string, string>;
+    const status = query["status"];
+    const page = query["page"] !== undefined ? parseInt(query["page"], 10) : 1;
+    const limit = query["limit"] !== undefined ? parseInt(query["limit"], 10) : 20;
 
     let userId: number | undefined;
     if (req.user.role === "customer") {
       userId = req.user.userId;
     }
 
-    const orders = await orderService.listOrders({
+    const result = await orderService.listOrders({
       status,
       userId,
+      page,
+      limit,
     });
-    res.json({ success: true, data: orders });
+    res.json({
+      success: true,
+      data: result.data,
+      total: result.total,
+      page: result.page,
+      limit: result.limit,
+      totalPages: result.totalPages,
+    });
   }),
 );
 

@@ -5,6 +5,7 @@ import { requireRole } from "../middleware/role-guard.js";
 import { validate } from "../middleware/validate.js";
 import { auditLog } from "../middleware/audit-log.js";
 import * as adminService from "../services/admin.service.js";
+import * as businessService from "../services/business.service.js";
 import type { Request, Response, NextFunction } from "express";
 
 const router = Router();
@@ -87,6 +88,74 @@ router.get(
       data: result.logs,
       total: result.total,
     });
+  }),
+);
+
+const whiteLabelSchema = z.object({
+  primary_color: z.string().min(1).max(50),
+  secondary_color: z.string().min(1).max(50),
+});
+
+router.get(
+  "/businesses",
+  authenticate,
+  requireRole("superadmin"),
+  asyncHandler(async (_req, res) => {
+    const businesses = await businessService.listBusinesses();
+    res.json({ success: true, data: businesses });
+  }),
+);
+
+router.get(
+  "/businesses/:id",
+  authenticate,
+  requireRole("superadmin"),
+  asyncHandler(async (req, res) => {
+    const business = await businessService.getBusinessById(
+      Number(req.params.id),
+    );
+    res.json({ success: true, data: business });
+  }),
+);
+
+router.put(
+  "/businesses/:id/suspend",
+  authenticate,
+  requireRole("superadmin"),
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const business = await businessService.updateBusiness(id, {
+      is_active: false,
+    });
+    res.json({ success: true, data: business });
+  }),
+);
+
+router.put(
+  "/businesses/:id/reactivate",
+  authenticate,
+  requireRole("superadmin"),
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const business = await businessService.updateBusiness(id, {
+      is_active: true,
+    });
+    res.json({ success: true, data: business });
+  }),
+);
+
+router.put(
+  "/businesses/:id/white-label",
+  authenticate,
+  requireRole("superadmin"),
+  validate(whiteLabelSchema, "body"),
+  asyncHandler(async (req, res) => {
+    const id = Number(req.params.id);
+    const business = await businessService.updateBusiness(id, {
+      primary_color: req.body.primary_color,
+      secondary_color: req.body.secondary_color,
+    });
+    res.json({ success: true, data: business });
   }),
 );
 

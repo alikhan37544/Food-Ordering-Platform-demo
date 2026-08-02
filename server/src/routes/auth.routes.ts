@@ -14,7 +14,6 @@ const registerSchema = z.object({
   password: z.string().min(6),
   phone: z.string().optional(),
   referralCode: z.string().optional(),
-  role: z.enum(["customer", "merchant", "superadmin"]).optional(),
 });
 
 const loginSchema = z.object({
@@ -58,7 +57,6 @@ router.post(
       password: string;
       phone?: string;
       referralCode?: string;
-      role?: "customer" | "merchant" | "superadmin";
     });
     await auditLog(
       null,

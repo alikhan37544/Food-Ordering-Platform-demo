@@ -1,4 +1,4 @@
-import { get, post, put, del } from './client';
+import { get, post, put, patch, del } from './client';
 import type { ApiResponse, Category } from '../types';
 
 export function list() {
@@ -18,5 +18,5 @@ export function remove(id: number) {
 }
 
 export function reorder(items: { id: number; sort_order: number }[]) {
-  return put<ApiResponse<null>>('/categories/reorder', { items });
+  return patch<ApiResponse<null>>('/categories/reorder', { items });
 }

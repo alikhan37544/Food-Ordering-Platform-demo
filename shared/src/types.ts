@@ -180,6 +180,7 @@ export interface Order {
   readonly updated_at: string;
   // Joined fields
   readonly items: readonly OrderItem[];
+  readonly timestamps?: Record<string, string>;
 }
 
 export interface PromoCode {

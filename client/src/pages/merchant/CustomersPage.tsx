@@ -9,7 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 
 export function CustomersPage() {
   const { business } = useBusiness();
-  const [customers, setCustomers] = useState<CustomerReport[]>([]);
+  const [customers, setCustomers] = useState<CustomerReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -24,10 +24,11 @@ export function CustomersPage() {
       .finally(() => setLoading(false));
   }, [business]);
 
-  const filtered = customers.filter((c) => {
+  const customerList = customers?.topCustomers ?? [];
+  const filtered = customerList.filter((c) => {
     if (!search) return true;
     const q = search.toLowerCase();
-    return c.user_name.toLowerCase().includes(q);
+    return c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q);
   });
 
   if (loading) {
@@ -48,22 +49,20 @@ export function CustomersPage() {
             <thead className="bg-[var(--color-surface-alt)]">
               <tr>
                 <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Customer</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Email</th>
                 <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Total Orders</th>
                 <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Total Spent</th>
-                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden sm:table-cell">Last Order</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--color-border)]">
               {filtered.map((c) => (
-                <tr key={c.user_id} className="hover:bg-[var(--color-surface-alt)]">
+                <tr key={c.id} className="hover:bg-[var(--color-surface-alt)]">
                   <td className="px-4 py-3">
-                    <p className="text-sm font-medium text-[var(--color-text-primary)]">{c.user_name}</p>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)]">{c.name}</p>
                   </td>
-                  <td className="px-4 py-3 text-sm">{c.total_orders}</td>
-                  <td className="px-4 py-3 text-sm font-medium">£{c.total_spent.toFixed(2)}</td>
-                  <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)] hidden sm:table-cell">
-                    {new Date(c.last_order_date).toLocaleDateString()}
-                  </td>
+                  <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)]">{c.email}</td>
+                  <td className="px-4 py-3 text-sm">{c.order_count}</td>
+                  <td className="px-4 py-3 text-sm font-medium">£{c.total_spend.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>

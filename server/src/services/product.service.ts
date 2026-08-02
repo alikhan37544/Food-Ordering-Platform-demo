@@ -21,9 +21,55 @@ async function getProductExtras(
 }
 
 export async function listProducts(
-  filters?: { readonly category_id?: number; readonly search?: string },
-): Promise<readonly Product[]> {
+  filters?: {
+    readonly category_id?: number;
+    readonly search?: string;
+    readonly page?: number;
+    readonly limit?: number;
+  },
+): Promise<{
+  readonly data: readonly Product[];
+  readonly total: number;
+  readonly page: number;
+  readonly limit: number;
+  readonly totalPages: number;
+}> {
   const db = getDb();
+  const page = filters?.page ?? 1;
+  const limit = filters?.limit ?? 20;
+  const offset = (page - 1) * limit;
+
+  const whereConditions: Array<
+    [template: ReturnType<typeof db>, values: readonly unknown[]]
+  > = [];
+  whereConditions.push([db`p.is_available = TRUE`, []]);
+
+  if (filters?.category_id !== undefined) {
+    whereConditions.push([
+      db`AND p.category_id = ${filters.category_id}`,
+      [],
+    ]);
+  }
+
+  if (filters?.search !== undefined && filters.search.length > 0) {
+    whereConditions.push([
+      db`AND p.name ILIKE ${`%${filters.search}%`}`,
+      [],
+    ]);
+  }
+
+  let countQuery = db`SELECT COUNT(*) as total FROM products p WHERE `;
+  let first = true;
+  for (const [template] of whereConditions) {
+    if (first) {
+      countQuery = db`${countQuery} ${template}`;
+      first = false;
+    } else {
+      countQuery = db`${countQuery} ${template}`;
+    }
+  }
+  const [countRow] = (await countQuery) as Array<{ total: string }>;
+  const total = parseInt(countRow.total, 10);
 
   let query = db`
     SELECT p.*,
@@ -31,18 +77,20 @@ export async function listProducts(
            MAX(pv.price) as max_price
     FROM products p
     LEFT JOIN product_variants pv ON pv.product_id = p.id AND pv.is_available = TRUE
-    WHERE p.is_available = TRUE
+    WHERE
   `;
 
-  if (filters?.category_id !== undefined) {
-    query = db`${query} AND p.category_id = ${filters.category_id}`;
+  first = true;
+  for (const [template] of whereConditions) {
+    if (first) {
+      query = db`${query} ${template}`;
+      first = false;
+    } else {
+      query = db`${query} ${template}`;
+    }
   }
 
-  if (filters?.search !== undefined && filters.search.length > 0) {
-    query = db`${query} AND p.name ILIKE ${`%${filters.search}%`}`;
-  }
-
-  query = db`${query} GROUP BY p.id ORDER BY p.name`;
+  query = db`${query} GROUP BY p.id ORDER BY p.name LIMIT ${limit} OFFSET ${offset}`;
 
   const rows = await query as Array<Record<string, unknown>>;
 
@@ -56,7 +104,13 @@ export async function listProducts(
     } as unknown as Product);
   }
 
-  return products;
+  return {
+    data: products,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  };
 }
 
 export async function getProduct(id: number): Promise<Record<string, unknown>> {

@@ -88,7 +88,7 @@ export function OrderTrackingPage() {
         {/* Timeline */}
         <Card className="lg:col-span-2">
           <h2 className="font-semibold text-[var(--color-text-primary)] mb-4">Order Status</h2>
-          <OrderTimeline currentStatus={order.status} />
+          <OrderTimeline currentStatus={order.status} timestamps={order.timestamps} />
         </Card>
 
         {/* Details */}

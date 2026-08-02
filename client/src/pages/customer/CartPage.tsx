@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ShoppingCart, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
+import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../components/ui/Toast';
 import * as promosApi from '../../api/promos';
 import { useBusiness } from '../../hooks/useBusiness';
@@ -14,7 +15,8 @@ import { Input } from '../../components/ui/Input';
 export function CartPage() {
   const navigate = useNavigate();
   const { business } = useBusiness();
-  const { items, promoCode, applyPromo, removePromo, updateQuantity, removeItem } = useCart();
+  const { user } = useAuth();
+  const { items, subtotal, promoCode, applyPromo, removePromo, updateQuantity, removeItem } = useCart();
   const { showToast } = useToast();
   const [promoInput, setPromoInput] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
@@ -25,7 +27,8 @@ export function CartPage() {
     try {
       const res = await promosApi.validate({
         code: promoInput.trim().toUpperCase(),
-        subtotal: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
+        subtotal,
+        userId: user?.id,
       });
       if (res.success && res.data) {
         applyPromo(promoInput.trim().toUpperCase(), res.data.discount);

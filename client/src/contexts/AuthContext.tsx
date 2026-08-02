@@ -7,6 +7,7 @@ interface AuthState {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isGuest: boolean;
   isLoading: boolean;
   role: UserRole | null;
 }
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user: null,
     token: localStorage.getItem('token'),
     isAuthenticated: false,
+    isGuest: false,
     isLoading: true,
     role: null,
   });
@@ -38,6 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user,
       token,
       isAuthenticated: true,
+      isGuest: false,
       isLoading: false,
       role: user.role,
     });
@@ -50,6 +53,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       user: null,
       token: null,
       isAuthenticated: false,
+      isGuest: false,
       isLoading: false,
       role: null,
     });
@@ -120,28 +124,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clearAuth]);
 
   const loginAsGuest = useCallback(async () => {
-    const res = await authApi.loginAsGuest();
-    if (res.success && res.data) {
-      setAuth({
-        id: 0,
-        email: '',
-        name: 'Guest',
-        phone: null,
-        role: 'customer',
-        loyalty_points: 0,
-        marketing_opt_in: false,
-        birthday: null,
-        referral_code: null,
-        referred_by: null,
-        is_active: true,
-        created_at: '',
-        password_hash: '',
-      } as User, res.data.token);
-      window.location.href = '/';
-    } else {
-      throw new Error(res.error || 'Guest login failed');
-    }
-  }, [setAuth]);
+    await authApi.loginAsGuest();
+    // Guest mode = anonymous, not authenticated.
+    // The /auth/guest call is harmless; we ignore its response.
+    localStorage.removeItem('token');
+    setState({
+      user: null,
+      token: null,
+      isAuthenticated: false,
+      isGuest: true,
+      isLoading: false,
+      role: null,
+    });
+    window.location.href = '/';
+  }, []);
 
   const loginWithGoogle = useCallback(
     async (data: { credential: string }) => {
