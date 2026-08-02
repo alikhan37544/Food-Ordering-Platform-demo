@@ -22,9 +22,9 @@ if (config.framework !== null) {
   errors.push(`framework: expected null to override dashboard Express preset, got ${JSON.stringify(config.framework)} (Express preset will search for server entrypoints in outputDirectory)`);
 }
 
-// 2. outputDirectory must be "client/dist" (SPA static files) — works with "Other" framework
-if (config.outputDirectory !== "client/dist") {
-  errors.push(`outputDirectory: expected "client/dist" for Vite SPA files, got ${JSON.stringify(config.outputDirectory)}`);
+// 2. outputDirectory must be "dist" (matches Vercel dashboard default for static files)
+if (config.outputDirectory !== "dist") {
+  errors.push(`outputDirectory: expected "dist" to match dashboard default, got ${JSON.stringify(config.outputDirectory)}`);
 }
 
 // 3. functions["api/index.js"] must exist with includeFiles bundling client/dist

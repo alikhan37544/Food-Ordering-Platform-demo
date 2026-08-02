@@ -13,7 +13,7 @@
     "dev:lan": "concurrently \"npm run dev -w server\" \"npm run dev -w client -- --host 0.0.0.0\"",
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
-    "build": "npm run build --if-present -w shared && npm run build -w server && npm run build -w client",
+    "build": "npm run build --if-present -w shared && npm run build -w server && npm run build -w client && mkdir -p dist && cp -r client/dist/* dist/",
     "seed": "npm run seed -w server",
     "test": "npm run test -w server",
     "lint": "npm run lint -w server && npm run lint -w client",
