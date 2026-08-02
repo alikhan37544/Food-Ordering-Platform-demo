@@ -7,7 +7,7 @@
     { "source": "/(.*)", "destination": "/api" }
   ],
   "functions": {
-    "dist/index.js": {
+    "api/index.js": {
       "memory": 512,
       "maxDuration": 30
     }

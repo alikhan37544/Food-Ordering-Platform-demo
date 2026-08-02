@@ -25,8 +25,8 @@ if (config.outputDirectory !== "dist") {
   errors.push(`outputDirectory: expected "dist", got ${JSON.stringify(config.outputDirectory)}`);
 }
 
-if (!config.functions || !config.functions["dist/index.js"]) {
-  errors.push('functions["dist/index.js"]: missing — serverless function entrypoint required');
+if (!config.functions || !config.functions["api/index.js"]) {
+  errors.push('functions["api/index.js"]: missing — serverless function must be in api/ directory');
 }
 
 if (!config.buildCommand || config.buildCommand !== "npm run build") {
