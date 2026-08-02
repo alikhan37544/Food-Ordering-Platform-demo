@@ -1,6 +1,8 @@
 {
   "version": 2,
+  "framework": null,
   "buildCommand": "npm run build",
+  "outputDirectory": null,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
     { "source": "/(.*)", "destination": "/api" }
@@ -8,7 +10,8 @@
   "functions": {
     "api/index.js": {
       "memory": 512,
-      "maxDuration": 30
+      "maxDuration": 30,
+      "includeFiles": "client/dist/**"
     }
   },
   "env": {
