@@ -35,7 +35,7 @@ export function AdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
         <StatCard title="Total Businesses" value={data?.total_businesses ?? 0} icon="🏢" />
         <StatCard title="Total Orders" value={data?.total_orders ?? 0} icon="📋" />
-        <StatCard title="Total Revenue" value={`£${(data?.total_revenue ?? 0).toFixed(2)}`} icon="💰" />
+        <StatCard title="Total Revenue" value={`£${Number(data?.total_revenue ?? 0).toFixed(2)}`} icon="💰" />
         <StatCard title="Active Users" value={data?.active_users ?? 0} icon="👥" />
         <StatCard title="Orders Today" value={data?.orders_today ?? 0} icon="📦" />
       </div>
