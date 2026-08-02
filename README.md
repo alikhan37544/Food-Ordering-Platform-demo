@@ -16,7 +16,7 @@ food-ordering-platform/
 │       ├── config.ts        # Environment config
 │       ├── index.ts         # Server entry point
 │       ├── db/
-│       │   ├── schema.sql   # PostgreSQL schema (13 tables)
+│       │   ├── schema.sql   # PostgreSQL schema (15 tables)
 │       │   ├── connection.ts # postgres.js connection pool
 │       │   ├── seed.ts      # Demo data seeder
 │       │   └── images.ts    # Unsplash image URLs
@@ -286,6 +286,105 @@ npm test
 npm test -w server -- tests/smoke.test.ts
 ```
 
+## Deployment
+
+The platform deploys to Vercel as a single serverless function. The Express app is exported from `api/index.js`, and `vercel.json` rewrites all traffic to it.
+
+### Vercel
+
+Vercel builds the repo with `npm run build` (set in `vercel.json`), which compiles `shared`, `server`, and `client`, then packs the output into `dist/`. The serverless entry point is `api/index.js`, which imports the compiled Express app from `dist/server/app.js`.
+
+The whole Express API runs in one serverless function, so there is no per-route cold start beyond a single Node function. `vercel.json` configures that function with 512 MB of memory and a 30 second max duration, and rewrites `/api/(.*)` plus every other path to `/api` so the app serves both the API and the client.
+
+### Required Environment Variables
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | ✅ | Pooled Neon URL (host ends with `-pooler`). Used by the app at runtime. |
+| `DATABASE_URL_UNPOOLED` | ✅ | Direct Neon URL. Used by seed and schema initialization. |
+| `JWT_SECRET` | ✅ | Access token signing secret. Use a long random string. |
+| `JWT_REFRESH_SECRET` | ✅ | Refresh token signing secret. Different from `JWT_SECRET`. |
+| `STRIPE_SECRET_KEY` | ✅ | Stripe secret key (`sk_test_...` or `sk_live_...`). |
+| `STRIPE_WEBHOOK_SECRET` | ✅ | Stripe webhook signing secret (`whsec_...`). |
+| `CLIENT_URL` | ✅ | Frontend origin, e.g. `https://your-app.vercel.app`. |
+| `NODE_ENV` | ❌ | Set to `production` by `vercel.json`. You rarely need to override it. |
+| `PORT` | ❌ | Not needed on Vercel; the function provides its own port. |
+
+Set these in the Vercel project dashboard (Settings → Environment Variables). Copy `server/.env.example` to `server/.env` for local work. The file has no real secrets, only placeholders.
+
+### Deploy
+
+```bash
+# 1. Build shared, server, and client, then pack into dist/
+npm run build
+
+# 2. Verify vercel.json invariants before shipping
+npm run check:deploy
+
+# 3. Deploy to production
+vercel --prod
+```
+
+`npm run check:deploy` runs `scripts/check-vercel-config.mjs`, which asserts that `vercel.json` still has the correct build command, output directory, rewrite rule, and function entry. Run it before every deploy.
+
+### Database (Neon PostgreSQL)
+
+Production uses Neon's serverless PostgreSQL. Neon gives you two connection strings that differ only in host:
+
+- **Pooled** — host ends with `-pooler` (e.g. `ep-xyz-123-pooler.us-east-2.aws.neon.tech`). Routes connections through a PgBouncer-style pool. Use this for `DATABASE_URL`.
+- **Direct** — host without `-pooler` (e.g. `ep-xyz-123.us-east-2.aws.neon.tech`). One direct connection to the compute. Use this for `DATABASE_URL_UNPOOLED`.
+
+Both URLs carry `?sslmode=require`. postgres.js reads `sslmode` from the connection string and negotiates TLS automatically, so no extra SSL config is needed in code.
+
+Neon also requires `prepare: false`, because the pooler does not support protocol-level prepared statements. The pool in `server/src/db/connection.ts` is already configured with `prepare: false`, so there is nothing else to change.
+
+### Connecting Local Development to the Same Database
+
+To point your local `npm run dev` at the same Neon database production uses:
+
+1. In the Neon dashboard, copy the **pooled** connection string for `DATABASE_URL`.
+2. Copy the **direct** connection string for `DATABASE_URL_UNPOOLED`.
+3. Paste both into `server/.env`.
+4. Run `npm run seed` once to create the schema and demo data.
+
+> ⚠️ **WARNING**: The seed deletes all existing rows before inserting demo data. It wipes your Neon database. The seed guard refuses to run against any `*.neon.tech` host unless you set `ALLOW_SEED_ON_NEON=1`. Set it only when you are certain you want to wipe that database. Never seed a database that holds real data.
+
+### E2E Testing
+
+E2E tests run with Playwright against a dedicated `burger_republic_e2e` database, so they never touch your dev or production data.
+
+Prerequisites:
+
+```bash
+createdb burger_republic_e2e
+npx playwright install chromium
+```
+
+Run locally (starts the dev servers, applies the schema, and seeds the E2E database automatically):
+
+```bash
+npm run test:e2e        # headless run
+npm run test:e2e:ui     # interactive UI mode
+```
+
+To run just the `@smoke` specs against an already-deployed URL (no local server):
+
+```bash
+E2E_BASE_URL=https://your-app.vercel.app npx playwright test --grep @smoke
+```
+
+The Playwright config lives at the repo root, specs in `e2e/`, helpers in `e2e/helpers.ts`. The deployed database must be seeded first for the smoke specs to pass. Demo accounts all use password `password123`.
+
+### Troubleshooting
+
+| Issue | Solution |
+|-------|----------|
+| Neon connection timeouts | Use the pooled URL for `DATABASE_URL` and the direct URL for `DATABASE_URL_UNPOOLED`. Both must end with `?sslmode=require`. |
+| "prepared statement" errors from Neon | Neon's pooler does not support prepared statements. The pool in `server/src/db/connection.ts` sets `prepare: false`. Do not remove it. |
+| Stale `dist/` or missing `schema.sql` | `npm run pack` copies `server/src/db/schema.sql` into `dist/server/db/`. Re-run `npm run build` if your deploy is missing tables. |
+| Seed refuses to run ("Seeding a Neon database requires ALLOW_SEED_ON_NEON=1") | The seed guard blocks `*.neon.tech` hosts to prevent accidental wipes. Set `ALLOW_SEED_ON_NEON=1` only if you intend to wipe that database. |
+| E2E database not found | Run `createdb burger_republic_e2e`, or set `E2E_DATABASE_URL` to an existing database. |
+
 ## Production Build
 
 ```bash
@@ -295,7 +394,7 @@ npm run build
 
 ## Database Schema
 
-13 PostgreSQL tables:
+15 PostgreSQL tables:
 - `users` — Customer, merchant, and admin accounts
 - `categories` — Menu categories
 - `products` — Menu items with allergens, nutrition
@@ -304,6 +403,7 @@ npm run build
 - `orders` — Orders with guest support, delivery/collection
 - `order_items` — Line items with nutrition snapshots
 - `order_item_extras` — Selected extras per line item
+- `order_status_history` — Order status transition timeline
 - `promo_codes` — Discount codes
 - `reviews` — One review per completed order
 - `saved_addresses` — UK postcode-validated addresses
