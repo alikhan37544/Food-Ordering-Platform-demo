@@ -37,23 +37,23 @@ export function AdminLayout() {
         />
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="bg-[var(--color-secondary)] text-white h-16 flex items-center justify-between px-4 lg:px-6">
+          <header className="bg-[var(--color-surface-raised)] border-b border-[var(--color-border)] h-16 flex items-center justify-between px-4 lg:px-6">
             <div className="flex items-center gap-3">
               <button
-                className="lg:hidden p-1 text-white/80 hover:text-white"
+                className="lg:hidden p-1 text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 onClick={() => setSidebarOpen(true)}
               >
                 ☰
               </button>
-              <h1 className="text-lg font-bold">Super Admin Panel</h1>
+              <h1 className="text-lg font-bold text-[var(--color-text-primary)]">Super Admin Panel</h1>
             </div>
             <div className="flex items-center gap-3">
               <div className="relative">
                 <button
                   onClick={() => setProfileOpen(!profileOpen)}
-                  className="flex items-center gap-2 px-3 py-2 text-sm text-white/80 hover:text-white rounded-lg hover:bg-white/10"
+                  className="flex items-center gap-2 px-3 py-2 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] rounded-lg hover:bg-[var(--color-surface-alt)]"
                 >
-                  <span className="w-8 h-8 bg-white text-[var(--color-secondary)] rounded-full flex items-center justify-center text-sm font-medium">
+                  <span className="w-8 h-8 bg-[var(--color-primary)] text-white rounded-full flex items-center justify-center text-sm font-medium">
                     {user?.name?.charAt(0).toUpperCase() ?? 'A'}
                   </span>
                   <span className="hidden sm:inline">{user?.name ?? 'Admin'}</span>
