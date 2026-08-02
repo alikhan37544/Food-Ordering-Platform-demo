@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import type { Business } from '../../types';
 import * as businessesApi from '../../api/businesses';
-import { useAuth } from '../../hooks/useAuth';
+import { useBusiness } from '../../hooks/useBusiness';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -9,9 +8,8 @@ import { Input } from '../../components/ui/Input';
 import { Spinner } from '../../components/ui/Spinner';
 
 export function DeliveryPage() {
-  const { businessId } = useAuth();
+  const { business, reload } = useBusiness();
   const { showToast } = useToast();
-  const [business, setBusiness] = useState<Business | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -23,27 +21,22 @@ export function DeliveryPage() {
   });
 
   useEffect(() => {
-    if (!businessId) return;
-    businessesApi.getBySlug(String(businessId)).then((res) => {
-      if (res.success && res.data) {
-        setBusiness(res.data);
-        setForm({
-          delivery_radius_km: res.data.delivery_radius_km,
-          delivery_fee: res.data.delivery_fee,
-          free_delivery_threshold: res.data.free_delivery_threshold,
-          min_order_amount: res.data.min_order_amount,
-          delivery_time_slots: ['9:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'],
-        });
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  }, [businessId]);
+    if (!business) return;
+    setForm({
+      delivery_radius_km: business.delivery_radius_km,
+      delivery_fee: business.delivery_fee,
+      free_delivery_threshold: business.free_delivery_threshold,
+      min_order_amount: business.min_order_amount,
+      delivery_time_slots: ['9:00-12:00', '12:00-15:00', '15:00-18:00', '18:00-21:00'],
+    });
+    setLoading(false);
+  }, [business]);
 
   const handleSave = async () => {
-    if (!businessId || !business) return;
     setSaving(true);
     try {
-      await businessesApi.update(business.id, form);
+      await businessesApi.update(form);
+      await reload();
       showToast({ type: 'success', message: 'Delivery settings saved!' });
     } catch {
       showToast({ type: 'error', message: 'Failed to save settings' });
@@ -58,7 +51,7 @@ export function DeliveryPage() {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <h1 className="text-2xl font-bold text-gray-900">Delivery Settings</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Delivery Settings</h1>
 
       <Card>
         <div className="space-y-4">
@@ -69,21 +62,21 @@ export function DeliveryPage() {
             onChange={(e) => setForm({ ...form, delivery_radius_km: Number(e.target.value) })}
           />
           <Input
-            label="Delivery Fee ($)"
+            label="Delivery Fee (£)"
             type="number"
             step="0.01"
             value={String(form.delivery_fee)}
             onChange={(e) => setForm({ ...form, delivery_fee: Number(e.target.value) })}
           />
           <Input
-            label="Free Delivery Threshold ($)"
+            label="Free Delivery Threshold (£)"
             type="number"
             step="0.01"
             value={String(form.free_delivery_threshold)}
             onChange={(e) => setForm({ ...form, free_delivery_threshold: Number(e.target.value) })}
           />
           <Input
-            label="Minimum Order Amount ($)"
+            label="Minimum Order Amount (£)"
             type="number"
             step="0.01"
             value={String(form.min_order_amount)}
@@ -91,7 +84,7 @@ export function DeliveryPage() {
           />
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Delivery Time Slots</label>
+            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">Delivery Time Slots</label>
             <div className="space-y-2">
               {form.delivery_time_slots.map((slot, idx) => (
                 <div key={idx} className="flex gap-2 items-center">

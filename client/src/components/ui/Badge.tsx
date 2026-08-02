@@ -10,19 +10,23 @@ interface BadgeProps {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-  default: 'bg-gray-100 text-gray-700',
-  success: 'bg-green-100 text-green-700',
-  warning: 'bg-yellow-100 text-yellow-700',
-  danger: 'bg-red-100 text-red-700',
-  info: 'bg-blue-100 text-blue-700',
+  default:
+    'bg-[var(--color-surface-alt)] text-[var(--color-text-secondary)]',
+  success:
+    'bg-[var(--color-success)]/10 text-[var(--color-success)]',
+  warning:
+    'bg-[var(--color-warning)]/10 text-[var(--color-warning)]',
+  danger:
+    'bg-[var(--color-error)]/10 text-[var(--color-error)]',
+  info: 'bg-[var(--color-info)]/10 text-[var(--color-info)]',
 };
 
 const dotColors: Record<BadgeVariant, string> = {
-  default: 'bg-gray-500',
-  success: 'bg-green-500',
-  warning: 'bg-yellow-500',
-  danger: 'bg-red-500',
-  info: 'bg-blue-500',
+  default: 'bg-[var(--color-text-muted)]',
+  success: 'bg-[var(--color-success)]',
+  warning: 'bg-[var(--color-warning)]',
+  danger: 'bg-[var(--color-error)]',
+  info: 'bg-[var(--color-info)]',
 };
 
 export function Badge({
@@ -33,9 +37,11 @@ export function Badge({
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${variantClasses[variant]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[var(--radius-full)] px-2.5 py-0.5 text-xs font-medium ${variantClasses[variant]} ${className}`}
     >
-      {dot && <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} />}
+      {dot && (
+        <span className={`w-1.5 h-1.5 rounded-full ${dotColors[variant]}`} />
+      )}
       {children}
     </span>
   );

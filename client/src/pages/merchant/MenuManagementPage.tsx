@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
+import { UtensilsCrossed, FolderOpen } from 'lucide-react';
 import type { Product, Category } from '../../types';
 import * as productsApi from '../../api/products';
 import * as categoriesApi from '../../api/categories';
-import { useAuth } from '../../hooks/useAuth';
+import { useBusiness } from '../../hooks/useBusiness';
 import { useToast } from '../../components/ui/Toast';
 import { Tabs } from '../../components/ui/Tabs';
 import { Button } from '../../components/ui/Button';
@@ -17,7 +18,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { MenuItemForm } from '../../components/merchant/MenuItemForm';
 
 export function MenuManagementPage() {
-  const { businessId } = useAuth();
+  const { business } = useBusiness();
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState('products');
   const [products, setProducts] = useState<Product[]>([]);
@@ -36,12 +37,12 @@ export function MenuManagementPage() {
   const [deleteType, setDeleteType] = useState<'product' | 'category'>('product');
 
   const loadData = async () => {
-    if (!businessId) return;
+    if (!business) return;
     setLoading(true);
     try {
       const [prodRes, catRes] = await Promise.all([
-        productsApi.list(businessId),
-        categoriesApi.list(businessId),
+        productsApi.list(),
+        categoriesApi.list(),
       ]);
       if (prodRes.success && prodRes.data) {
         setProducts(Array.isArray(prodRes.data) ? prodRes.data : []);
@@ -56,37 +57,35 @@ export function MenuManagementPage() {
 
   useEffect(() => {
     loadData();
-  }, [businessId]);
+  }, [business]);
 
   const handleSaveProduct = async (data: Partial<Product>) => {
-    if (!businessId) return;
     if (editingProduct) {
-      await productsApi.update(businessId, editingProduct.id, data);
+      await productsApi.update(editingProduct.id, data);
       showToast({ type: 'success', message: 'Product updated!' });
     } else {
-      await productsApi.create(businessId, data);
+      await productsApi.create(data);
       showToast({ type: 'success', message: 'Product created!' });
     }
     loadData();
   };
 
   const handleDeleteProduct = async () => {
-    if (!businessId || !deleteId) return;
-    await productsApi.remove(businessId, deleteId);
+    if (!deleteId) return;
+    await productsApi.remove(deleteId);
     showToast({ type: 'success', message: 'Product deleted' });
     setDeleteId(null);
     loadData();
   };
 
   const handleToggleAvailability = async (id: number) => {
-    if (!businessId) return;
-    await productsApi.toggleAvailability(businessId, id);
+    await productsApi.toggleAvailability(id);
     loadData();
   };
 
   const handleSaveCategory = async () => {
-    if (!businessId || !categoryName.trim()) return;
-    await categoriesApi.create(businessId, { name: categoryName.trim() });
+    if (!categoryName.trim()) return;
+    await categoriesApi.create({ name: categoryName.trim() });
     showToast({ type: 'success', message: 'Category created!' });
     setCategoryName('');
     setShowCategoryForm(false);
@@ -94,8 +93,8 @@ export function MenuManagementPage() {
   };
 
   const handleDeleteCategory = async () => {
-    if (!businessId || !deleteId) return;
-    await categoriesApi.remove(businessId, deleteId);
+    if (!deleteId) return;
+    await categoriesApi.remove(deleteId);
     showToast({ type: 'success', message: 'Category deleted' });
     setDeleteId(null);
     loadData();
@@ -113,7 +112,7 @@ export function MenuManagementPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Menu Management</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Menu Management</h1>
 
       <Tabs
         tabs={[
@@ -140,38 +139,38 @@ export function MenuManagementPage() {
           </div>
 
           {filteredProducts.length === 0 ? (
-            <EmptyState icon="🍽️" title="No products yet" description="Add your first product to the menu" />
+            <EmptyState icon={<UtensilsCrossed className="w-12 h-12" strokeWidth={1.5} />} title="No products yet" description="Add your first product to the menu" />
           ) : (
-            <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+            <div className="bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
               <table className="w-full">
-                <thead className="bg-gray-50">
+                <thead className="bg-[var(--color-surface-alt)]">
                   <tr>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Product</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden md:table-cell">Category</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Price</th>
-                    <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden sm:table-cell">Status</th>
-                    <th className="text-right text-xs font-medium text-gray-500 uppercase px-4 py-3">Actions</th>
+                    <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Product</th>
+                    <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden md:table-cell">Category</th>
+                    <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Price</th>
+                    <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden sm:table-cell">Status</th>
+                    <th className="text-right text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100">
+                <tbody className="divide-y divide-[var(--color-border)]">
                   {filteredProducts.map((p) => (
-                    <tr key={p.id} className="hover:bg-gray-50">
+                    <tr key={p.id} className="hover:bg-[var(--color-surface-alt)]">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center text-lg">🍽️</div>
+                          <div className="w-10 h-10 bg-[var(--color-surface-alt)] rounded-[var(--radius-md)] flex items-center justify-center text-lg">🍔</div>
                           <div>
-                            <p className="text-sm font-medium text-gray-900">{p.name}</p>
-                            <p className="text-xs text-gray-400 hidden sm:block truncate max-w-[200px]">{p.description}</p>
+                            <p className="text-sm font-medium text-[var(--color-text-primary)]">{p.name}</p>
+                            <p className="text-xs text-[var(--color-text-muted)] hidden sm:block truncate max-w-[200px]">{p.description}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell">
-                        <span className="text-sm text-gray-600">
+                        <span className="text-sm text-[var(--color-text-secondary)]">
                           {categories.find((c) => c.id === p.category_id)?.name ?? '—'}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm">
-                        {p.min_price != null ? `$${p.min_price.toFixed(2)}` : 'Varies'}
+                        {p.min_price != null ? `£${p.min_price.toFixed(2)}` : 'Varies'}
                       </td>
                       <td className="px-4 py-3 hidden sm:table-cell">
                         <button onClick={() => handleToggleAvailability(p.id)}>
@@ -218,15 +217,15 @@ export function MenuManagementPage() {
           <Button variant="primary" onClick={() => setShowCategoryForm(true)}>+ Add Category</Button>
 
           {categories.length === 0 ? (
-            <EmptyState icon="📂" title="No categories" description="Create categories to organize your menu" />
+            <EmptyState icon={<FolderOpen className="w-12 h-12" strokeWidth={1.5} />} title="No categories" description="Create categories to organize your menu" />
           ) : (
             <div className="space-y-2">
               {categories.map((c, idx) => (
                 <Card key={c.id}>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
-                      <span className="text-sm text-gray-400">#{idx + 1}</span>
-                      <span className="font-medium text-gray-900">{c.name}</span>
+                      <span className="text-sm text-[var(--color-text-muted)]">#{idx + 1}</span>
+                      <span className="font-medium text-[var(--color-text-primary)]">{c.name}</span>
                     </div>
                     <Button
                       variant="ghost"

@@ -1,5 +1,4 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import type { Business } from '../types';
 import * as businessesApi from '../api/businesses';
 
@@ -16,27 +15,16 @@ export interface BusinessContextValue extends BusinessState {
 export const BusinessContext = createContext<BusinessContextValue | null>(null);
 
 export function BusinessProvider({ children }: { children: React.ReactNode }) {
-  const { businessSlug } = useParams<{ businessSlug?: string }>();
   const [state, setState] = useState<BusinessState>({
     business: null,
-    isLoading: false,
+    isLoading: true,
     error: null,
   });
 
   const loadBusiness = useCallback(async () => {
-    if (!businessSlug) {
-      setState({ business: null, isLoading: false, error: null });
-      // Reset CSS custom properties
-      document.documentElement.style.setProperty('--color-primary', '#2563eb');
-      document.documentElement.style.setProperty('--color-primary-hover', '#1d4ed8');
-      document.documentElement.style.setProperty('--color-secondary', '#1e40af');
-      document.documentElement.style.setProperty('--color-secondary-hover', '#1e3a8a');
-      return;
-    }
-
     setState((s) => ({ ...s, isLoading: true, error: null }));
     try {
-      const res = await businessesApi.getBySlug(businessSlug);
+      const res = await businessesApi.getBusiness();
       if (res.success && res.data) {
         const business = res.data;
         setState({ business, isLoading: false, error: null });
@@ -48,10 +36,10 @@ export function BusinessProvider({ children }: { children: React.ReactNode }) {
       } else {
         setState({ business: null, isLoading: false, error: res.error || 'Business not found' });
       }
-    } catch (err) {
+    } catch {
       setState({ business: null, isLoading: false, error: 'Failed to load business' });
     }
-  }, [businessSlug]);
+  }, []);
 
   useEffect(() => {
     loadBusiness();

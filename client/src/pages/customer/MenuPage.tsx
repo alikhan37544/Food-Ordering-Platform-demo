@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useParams } from 'react-router-dom';
+import { PackageSearch } from 'lucide-react';
 import type { Product, Category } from '../../types';
 import * as productsApi from '../../api/products';
 import * as categoriesApi from '../../api/categories';
@@ -11,7 +11,6 @@ import { SearchInput } from '../../components/ui/SearchInput';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 export function MenuPage() {
-  const { businessSlug } = useParams<{ businessSlug: string }>();
   const { business } = useBusiness();
   const { addItem } = useCart();
   const [products, setProducts] = useState<Product[]>([]);
@@ -24,8 +23,8 @@ export function MenuPage() {
     if (!business) return;
     setLoading(true);
     Promise.all([
-      categoriesApi.list(business.id),
-      productsApi.list(business.id),
+      categoriesApi.list(),
+      productsApi.list(),
     ])
       .then(([catRes, prodRes]) => {
         if (catRes.success && catRes.data) setCategories(catRes.data);
@@ -73,7 +72,7 @@ export function MenuPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Menu</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Menu</h1>
 
       <SearchInput value={search} onChange={setSearch} placeholder="Search menu items..." />
 
@@ -84,8 +83,8 @@ export function MenuPage() {
             onClick={() => setActiveCategory('all')}
             className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
               activeCategory === 'all'
-                ? 'bg-[--color-primary] text-white'
-                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                ? 'bg-[var(--color-primary)] text-white'
+                : 'bg-[var(--color-surface-alt)] text-[var(--color-text-secondary)] hover:bg-[var(--color-border)]'
             }`}
           >
             All
@@ -96,8 +95,8 @@ export function MenuPage() {
               onClick={() => setActiveCategory(String(c.id))}
               className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${
                 activeCategory === String(c.id)
-                  ? 'bg-[--color-primary] text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  ? 'bg-[var(--color-primary)] text-white'
+                  : 'bg-[var(--color-surface-alt)] text-[var(--color-text-secondary)] hover:bg-[var(--color-border)]'
               }`}
             >
               {c.name}
@@ -107,14 +106,13 @@ export function MenuPage() {
       )}
 
       {filtered.length === 0 ? (
-        <EmptyState icon="🔍" title="No products found" description={search ? 'Try a different search term.' : 'No items in this category.'} />
+        <EmptyState icon={<PackageSearch className="w-12 h-12" strokeWidth={1.5} />} title="No products found" description={search ? 'Try a different search term.' : 'No items in this category.'} />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((p) => (
             <ProductCard
               key={p.id}
               product={p}
-              businessSlug={businessSlug ?? ''}
               onAddToCart={handleAddToCart}
             />
           ))}

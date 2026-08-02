@@ -1,19 +1,21 @@
-import { get, post, put } from './client';
+import { get, post, patch } from './client';
 import type { ApiResponse, Order, OrderStatus } from '../types';
 
 export interface PlaceOrderData {
   order_type: string;
   items: {
-    product_id: number;
-    product_variant_id?: number;
+    productId: number;
+    variantId?: number;
     quantity: number;
-    special_instructions?: string;
-    extra_ids?: number[];
+    specialInstructions?: string;
+    extras?: { extraId: number }[];
   }[];
-  delivery_address?: Record<string, string>;
+  delivery_address?: string;
   notes?: string;
   promo_code?: string;
   scheduled_time?: string;
+  guest_email?: string;
+  guest_name?: string;
 }
 
 export interface OrderListParams {
@@ -22,27 +24,27 @@ export interface OrderListParams {
   status?: OrderStatus;
 }
 
-export function place(businessId: number, data: PlaceOrderData) {
-  return post<ApiResponse<Order>>(`/businesses/${businessId}/orders`, data);
+export function place(data: PlaceOrderData) {
+  return post<ApiResponse<Order>>('/orders', data);
 }
 
-export function list(businessId: number, params?: OrderListParams) {
+export function list(params?: OrderListParams) {
   return get<ApiResponse<Order[]>>(
-    `/businesses/${businessId}/orders`,
+    '/orders',
     params as Record<string, unknown>
   );
 }
 
-export function getById(businessId: number, id: number) {
-  return get<ApiResponse<Order>>(`/businesses/${businessId}/orders/${id}`);
+export function getById(id: number) {
+  return get<ApiResponse<Order>>(`/orders/${id}`);
 }
 
-export function updateStatus(businessId: number, id: number, status: OrderStatus) {
-  return put<ApiResponse<Order>>(`/businesses/${businessId}/orders/${id}/status`, { status });
+export function updateStatus(id: number, status: OrderStatus) {
+  return patch<ApiResponse<Order>>(`/orders/${id}/status`, { status });
 }
 
 export function track(id: number) {
-  return get<ApiResponse<Order>>(`/orders/${id}/track`);
+  return get<ApiResponse<Order>>(`/orders/track/${id}`);
 }
 
 export function reorder(id: number) {

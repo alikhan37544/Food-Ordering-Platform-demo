@@ -13,9 +13,9 @@ export async function createPaymentIntent(params: {
 }): Promise<{ readonly clientSecret: string }> {
   const db = getDb();
 
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ?")
-    .get(params.orderId) as Record<string, unknown> | undefined;
+  const [order] = await db`
+    SELECT * FROM orders WHERE id = ${params.orderId}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (order === undefined) {
     throw new NotFoundError("Order not found");
@@ -25,17 +25,16 @@ export async function createPaymentIntent(params: {
 
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountInCents,
-    currency: "usd",
+    currency: "gbp",
     metadata: {
       order_id: String(params.orderId),
-      business_id: String(order["business_id"] ?? ""),
     },
   });
 
   // Attach payment intent to order
-  db.prepare(
-    "UPDATE orders SET payment_intent_id = ? WHERE id = ?",
-  ).run(paymentIntent.id, params.orderId);
+  await db`
+    UPDATE orders SET payment_intent_id = ${paymentIntent.id} WHERE id = ${params.orderId}
+  `;
 
   if (paymentIntent.client_secret === null) {
     throw new Error(
@@ -46,10 +45,10 @@ export async function createPaymentIntent(params: {
   return { clientSecret: paymentIntent.client_secret };
 }
 
-export function handleWebhook(
+export async function handleWebhook(
   payload: string,
   signature: string,
-): { readonly received: boolean; readonly type?: string } {
+): Promise<{ readonly received: boolean; readonly type?: string }> {
   let event: Stripe.Event;
 
   try {
@@ -71,24 +70,22 @@ export function handleWebhook(
     const orderId = paymentIntent.metadata["order_id"];
 
     if (orderId !== undefined) {
-      // Update order status — payment succeeded means order is confirmed
-      const order = db
-        .prepare("SELECT * FROM orders WHERE id = ?")
-        .get(parseInt(orderId, 10)) as
-        | Record<string, unknown>
-        | undefined;
+      const parsedId = parseInt(orderId, 10);
+      const [order] = await db`
+        SELECT * FROM orders WHERE id = ${parsedId}
+      ` as Array<Record<string, unknown>> | undefined[];
 
       if (order !== undefined && order["status"] === "pending") {
-        db.prepare(
-          "UPDATE orders SET status = 'accepted', updated_at = datetime('now') WHERE id = ?",
-        ).run(parseInt(orderId, 10));
+        await db`
+          UPDATE orders SET status = 'accepted', updated_at = NOW() WHERE id = ${parsedId}
+        `;
 
         const userId = order["user_id"] as number | null;
         if (userId !== null) {
-          db.prepare(
-            `INSERT INTO notifications (user_id, business_id, title, body, type, order_id)
-             VALUES (?, ?, 'Payment Confirmed', 'Payment for order #${orderId} confirmed.', 'system', ?)`,
-          ).run(userId, order["business_id"], parseInt(orderId, 10));
+          await db`
+            INSERT INTO notifications (user_id, title, body, type, order_id)
+            VALUES (${userId}, 'Payment Confirmed', ${`Payment for order #${orderId} confirmed.`}, 'system', ${parsedId})
+          `;
         }
       }
     }

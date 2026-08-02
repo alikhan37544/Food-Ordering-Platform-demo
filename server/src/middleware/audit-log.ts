@@ -1,32 +1,22 @@
-import type { Request } from "express";
 import { getDb } from "../db/connection.js";
 
-export interface AuditLogParams {
-  readonly action: string;
-  readonly entityType: string;
-  readonly entityId?: number | null;
-  readonly details?: string;
-}
-
-export function auditLog(
-  req: Request,
-  params: AuditLogParams,
-): void {
+/**
+ * Write an audit log entry asynchronously.
+ * Accepts individual parameters instead of the Express Request object
+ * so the function can be used outside of request handlers.
+ */
+export async function auditLog(
+  userId: number | null,
+  action: string,
+  entityType: string,
+  entityId: number | null,
+  details: Record<string, unknown>,
+  ipAddress?: string,
+): Promise<void> {
   const db = getDb();
-  const userId = req.user?.userId ?? null;
-  const businessId = req.user?.businessId ?? null;
-  const ip = req.ip ?? null;
 
-  db.prepare(
-    `INSERT INTO audit_logs (user_id, business_id, action, entity_type, entity_id, details, ip_address)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    userId,
-    businessId,
-    params.action,
-    params.entityType,
-    params.entityId ?? null,
-    params.details ?? "{}",
-    ip,
-  );
+  await db`
+    INSERT INTO audit_logs (user_id, action, entity_type, entity_id, details, ip_address)
+    VALUES (${userId}, ${action}, ${entityType}, ${entityId}, ${db.json(details)}, ${ipAddress ?? null})
+  `;
 }

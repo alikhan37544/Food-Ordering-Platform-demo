@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
+import { Tag } from 'lucide-react';
 import type { PromoCode } from '../../types';
 import * as promosApi from '../../api/promos';
-import { useAuth } from '../../hooks/useAuth';
+import { useBusiness } from '../../hooks/useBusiness';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -14,7 +15,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 export function DiscountsPage() {
-  const { businessId } = useAuth();
+  const { business } = useBusiness();
   const { showToast } = useToast();
   const [promos, setPromos] = useState<PromoCode[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,10 +29,10 @@ export function DiscountsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   const loadPromos = async () => {
-    if (!businessId) return;
+    if (!business) return;
     setLoading(true);
     try {
-      const res = await promosApi.list(businessId);
+      const res = await promosApi.list();
       if (res.success && res.data) setPromos(res.data);
     } catch {
       // ignore
@@ -40,10 +41,10 @@ export function DiscountsPage() {
     }
   };
 
-  useEffect(() => { loadPromos(); }, [businessId]);
+  useEffect(() => { loadPromos(); }, [business]);
 
   const handleSubmit = async () => {
-    if (!businessId || !form.code.trim()) return;
+    if (!form.code.trim()) return;
     setFormLoading(true);
     try {
       const data = {
@@ -58,10 +59,10 @@ export function DiscountsPage() {
       };
 
       if (editingId) {
-        await promosApi.update(businessId, editingId, data);
+        await promosApi.update(editingId, data);
         showToast({ type: 'success', message: 'Promo updated!' });
       } else {
-        await promosApi.create(businessId, data);
+        await promosApi.create(data);
         showToast({ type: 'success', message: 'Promo created!' });
       }
       setShowForm(false);
@@ -75,8 +76,8 @@ export function DiscountsPage() {
   };
 
   const handleDelete = async () => {
-    if (!businessId || !deleteId) return;
-    await promosApi.remove(businessId, deleteId);
+    if (!deleteId) return;
+    await promosApi.remove(deleteId);
     showToast({ type: 'success', message: 'Promo deleted' });
     setDeleteId(null);
     loadPromos();
@@ -94,7 +95,7 @@ export function DiscountsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Discounts & Promos</h1>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Discounts & Promos</h1>
         <Button
           variant="primary"
           onClick={() => {
@@ -107,27 +108,27 @@ export function DiscountsPage() {
       </div>
 
       {promos.length === 0 ? (
-        <EmptyState icon="🏷️" title="No promo codes" description="Create discount codes for your customers" />
+        <EmptyState icon={<Tag className="w-12 h-12" strokeWidth={1.5} />} title="No promo codes" description="Create discount codes for your customers" />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-[var(--color-surface-alt)]">
               <tr>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Code</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Type</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Value</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden sm:table-cell">Usage</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Status</th>
-                <th className="text-right text-xs font-medium text-gray-500 uppercase px-4 py-3">Actions</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Code</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Type</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Value</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden sm:table-cell">Usage</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Status</th>
+                <th className="text-right text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {promos.map((p) => (
-                <tr key={p.id} className="hover:bg-gray-50">
+                <tr key={p.id} className="hover:bg-[var(--color-surface-alt)]">
                   <td className="px-4 py-3 font-mono text-sm font-medium">{p.code}</td>
                   <td className="px-4 py-3 text-sm capitalize">{p.discount_type}</td>
                   <td className="px-4 py-3 text-sm">
-                    {p.discount_type === 'percentage' ? `${p.discount_value}%` : `$${p.discount_value.toFixed(2)}`}
+                    {p.discount_type === 'percentage' ? `${p.discount_value}%` : `£${p.discount_value.toFixed(2)}`}
                   </td>
                   <td className="px-4 py-3 text-sm hidden sm:table-cell">{p.current_uses}/{p.max_uses ?? '∞'}</td>
                   <td className="px-4 py-3">
@@ -156,7 +157,7 @@ export function DiscountsPage() {
             onChange={(e) => setForm({ ...form, discount_type: e.target.value })}
           />
           <Input label="Discount Value" type="number" value={form.discount_value} onChange={(e) => setForm({ ...form, discount_value: e.target.value })} step="0.01" />
-          <Input label="Min Order Amount ($)" type="number" value={form.min_order_amount} onChange={(e) => setForm({ ...form, min_order_amount: e.target.value })} />
+          <Input label="Min Order Amount (£)" type="number" value={form.min_order_amount} onChange={(e) => setForm({ ...form, min_order_amount: e.target.value })} />
           <Input label="Max Uses" type="number" value={form.max_uses} onChange={(e) => setForm({ ...form, max_uses: e.target.value })} placeholder="Leave blank for unlimited" />
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={form.is_first_order_only} onChange={(e) => setForm({ ...form, is_first_order_only: e.target.checked })} className="rounded" />

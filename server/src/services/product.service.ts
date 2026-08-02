@@ -1,73 +1,69 @@
 import { getDb } from "../db/connection.js";
-import { NotFoundError, ValidationError } from "../utils/AppError.js";
+import { NotFoundError } from "../utils/AppError.js";
 import type { Product, ProductVariant, ProductExtra } from "@food-ordering/shared";
 
-export function listProducts(
-  businessId: number,
+async function getProductVariants(
+  productId: number,
+): Promise<readonly ProductVariant[]> {
+  const db = getDb();
+  return await db`
+    SELECT * FROM product_variants WHERE product_id = ${productId} ORDER BY price
+  ` as readonly ProductVariant[];
+}
+
+async function getProductExtras(
+  productId: number,
+): Promise<readonly ProductExtra[]> {
+  const db = getDb();
+  return await db`
+    SELECT * FROM product_extras WHERE product_id = ${productId} ORDER BY name
+  ` as readonly ProductExtra[];
+}
+
+export async function listProducts(
   filters?: { readonly category_id?: number; readonly search?: string },
-): readonly Product[] {
+): Promise<readonly Product[]> {
   const db = getDb();
 
-  let query =
-    `SELECT p.*,
-            MIN(pv.price) as min_price,
-            MAX(pv.price) as max_price
-     FROM products p
-     LEFT JOIN product_variants pv ON pv.product_id = p.id AND pv.is_available = 1
-     WHERE p.business_id = ? AND p.is_available = 1`;
-
-  const params: unknown[] = [businessId];
+  let query = db`
+    SELECT p.*,
+           MIN(pv.price) as min_price,
+           MAX(pv.price) as max_price
+    FROM products p
+    LEFT JOIN product_variants pv ON pv.product_id = p.id AND pv.is_available = TRUE
+    WHERE p.is_available = TRUE
+  `;
 
   if (filters?.category_id !== undefined) {
-    query += " AND p.category_id = ?";
-    params.push(filters.category_id);
+    query = db`${query} AND p.category_id = ${filters.category_id}`;
   }
 
   if (filters?.search !== undefined && filters.search.length > 0) {
-    query += " AND p.name LIKE ?";
-    params.push(`%${filters.search}%`);
+    query = db`${query} AND p.name ILIKE ${`%${filters.search}%`}`;
   }
 
-  query += " GROUP BY p.id ORDER BY p.name";
+  query = db`${query} GROUP BY p.id ORDER BY p.name`;
 
-  const rows = db.prepare(query).all(...params) as Array<
-    Record<string, unknown>
-  >;
+  const rows = await query as Array<Record<string, unknown>>;
 
-  return rows.map((row) => ({
-    ...row,
-    variants: getProductVariants(row["id"] as number),
-    extras: getProductExtras(row["id"] as number),
-  })) as unknown as readonly Product[];
+  const products: Product[] = [];
+  for (const row of rows) {
+    const id = row["id"] as number;
+    products.push({
+      ...row,
+      variants: await getProductVariants(id),
+      extras: await getProductExtras(id),
+    } as unknown as Product);
+  }
+
+  return products;
 }
 
-function getProductVariants(
-  productId: number,
-): readonly ProductVariant[] {
+export async function getProduct(id: number): Promise<Record<string, unknown>> {
   const db = getDb();
-  return db
-    .prepare(
-      "SELECT * FROM product_variants WHERE product_id = ? ORDER BY price",
-    )
-    .all(productId) as readonly ProductVariant[];
-}
-
-function getProductExtras(
-  productId: number,
-): readonly ProductExtra[] {
-  const db = getDb();
-  return db
-    .prepare(
-      "SELECT * FROM product_extras WHERE product_id = ? ORDER BY name",
-    )
-    .all(productId) as readonly ProductExtra[];
-}
-
-export function getProduct(id: number): Record<string, unknown> {
-  const db = getDb();
-  const product = db
-    .prepare("SELECT * FROM products WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
+  const [product] = await db`
+    SELECT * FROM products WHERE id = ${id}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (product === undefined) {
     throw new NotFoundError("Product not found");
@@ -75,19 +71,18 @@ export function getProduct(id: number): Record<string, unknown> {
 
   return {
     ...product,
-    variants: getProductVariants(id),
-    extras: getProductExtras(id),
+    variants: await getProductVariants(id),
+    extras: await getProductExtras(id),
   };
 }
 
-export function createProduct(params: {
-  readonly business_id: number;
+export async function createProduct(params: {
   readonly category_id: number;
   readonly name: string;
   readonly description?: string;
   readonly image_url?: string;
-  readonly allergens?: string;
-  readonly nutritional_info?: string;
+  readonly allergens?: readonly string[];
+  readonly nutritional_info?: Record<string, unknown>;
   readonly is_available?: boolean;
   readonly stock_count?: number;
   readonly variants?: readonly {
@@ -101,157 +96,141 @@ export function createProduct(params: {
     readonly price: number;
     readonly is_required?: boolean;
   }[];
-}): Record<string, unknown> {
+}): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const create = db.transaction(() => {
-    const result = db
-      .prepare(
-        `INSERT INTO products (business_id, category_id, name, description, image_url, allergens, nutritional_info, is_available, stock_count)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  const productId = await db.begin(async (tx) => {
+    const [inserted] = await tx`
+      INSERT INTO products (category_id, name, description, image_url, allergens, nutritional_info, is_available, stock_count)
+      VALUES (
+        ${params.category_id},
+        ${params.name},
+        ${params.description ?? null},
+        ${params.image_url ?? null},
+        ${tx.json(params.allergens ?? [])},
+        ${tx.json(params.nutritional_info ?? {})},
+        ${params.is_available ?? true},
+        ${params.stock_count ?? 0}
       )
-      .run(
-        params.business_id,
-        params.category_id,
-        params.name,
-        params.description ?? null,
-        params.image_url ?? null,
-        params.allergens ?? "[]",
-        params.nutritional_info ?? "{}",
-        params.is_available !== undefined
-          ? params.is_available
-            ? 1
-            : 0
-          : 1,
-        params.stock_count ?? 0,
-      );
+      RETURNING id
+    `;
 
-    const productId = result.lastInsertRowid as number;
+    const newId = inserted.id;
 
     if (params.variants !== undefined) {
-      const vStmt = db.prepare(
-        `INSERT INTO product_variants (product_id, name, price, stock, is_available)
-         VALUES (?, ?, ?, ?, ?)`,
-      );
       for (const v of params.variants) {
-        vStmt.run(
-          productId,
-          v.name,
-          v.price,
-          v.stock ?? null,
-          v.is_available !== undefined ? (v.is_available ? 1 : 0) : 1,
-        );
+        await tx`
+          INSERT INTO product_variants (product_id, name, price, stock, is_available)
+          VALUES (${newId}, ${v.name}, ${v.price}, ${v.stock ?? null}, ${v.is_available ?? true})
+        `;
       }
     }
 
     if (params.extras !== undefined) {
-      const eStmt = db.prepare(
-        `INSERT INTO product_extras (product_id, name, price, is_required)
-         VALUES (?, ?, ?, ?)`,
-      );
       for (const e of params.extras) {
-        eStmt.run(
-          productId,
-          e.name,
-          e.price,
-          e.is_required ? 1 : 0,
-        );
+        await tx`
+          INSERT INTO product_extras (product_id, name, price, is_required)
+          VALUES (${newId}, ${e.name}, ${e.price}, ${e.is_required ?? false})
+        `;
       }
     }
 
-    return productId;
+    return newId;
   });
 
-  const productId = create();
   return getProduct(productId);
 }
 
-export function updateProduct(
+export async function updateProduct(
   id: number,
   params: {
     readonly name?: string;
     readonly description?: string;
     readonly image_url?: string;
-    readonly allergens?: string;
-    readonly nutritional_info?: string;
+    readonly allergens?: readonly string[];
+    readonly nutritional_info?: Record<string, unknown>;
     readonly category_id?: number;
     readonly is_available?: boolean;
     readonly stock_count?: number;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare("SELECT * FROM products WHERE id = ?")
-    .get(id);
+  const [existing] = await db`SELECT id FROM products WHERE id = ${id}`;
   if (existing === undefined) {
     throw new NotFoundError("Product not found");
   }
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  // Build dynamic SET clause using progressive template composition
+  let setClause = db``;
+  let hasField = false;
 
-  const mapping: Record<string, string> = {
-    name: "name",
-    description: "description",
-    image_url: "image_url",
-    allergens: "allergens",
-    nutritional_info: "nutritional_info",
-    category_id: "category_id",
-    stock_count: "stock_count",
-  };
-
-  for (const [key, col] of Object.entries(mapping)) {
-    const value = (params as Record<string, unknown>)[key];
-    if (value !== undefined) {
-      fields.push(`${col} = ?`);
-      values.push(value);
+  function add(fragment: ReturnType<typeof db>): void {
+    if (hasField) {
+      setClause = db`${setClause}, ${fragment}`;
+    } else {
+      setClause = fragment;
+      hasField = true;
     }
   }
 
+  if (params.name !== undefined) {
+    add(db`name = ${params.name}`);
+  }
+  if (params.description !== undefined) {
+    add(db`description = ${params.description}`);
+  }
+  if (params.image_url !== undefined) {
+    add(db`image_url = ${params.image_url}`);
+  }
+  if (params.allergens !== undefined) {
+    add(db`allergens = ${db.json(params.allergens)}`);
+  }
+  if (params.nutritional_info !== undefined) {
+    add(db`nutritional_info = ${db.json(params.nutritional_info)}`);
+  }
+  if (params.category_id !== undefined) {
+    add(db`category_id = ${params.category_id}`);
+  }
+  if (params.stock_count !== undefined) {
+    add(db`stock_count = ${params.stock_count}`);
+  }
   if (params.is_available !== undefined) {
-    fields.push("is_available = ?");
-    values.push(params.is_available ? 1 : 0);
+    add(db`is_available = ${params.is_available}`);
   }
 
-  if (fields.length > 0) {
-    values.push(id);
-    db.prepare(
-      `UPDATE products SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
+  if (hasField) {
+    await db`UPDATE products SET ${setClause} WHERE id = ${id}`;
   }
 
   return getProduct(id);
 }
 
-export function deleteProduct(id: number): void {
+export async function deleteProduct(id: number): Promise<void> {
   const db = getDb();
-  const result = db
-    .prepare("UPDATE products SET is_available = 0 WHERE id = ?")
-    .run(id);
+  const [updated] = await db`
+    UPDATE products SET is_available = FALSE WHERE id = ${id} RETURNING id
+  ` as Array<{ id: number }> | undefined[];
 
-  if (result.changes === 0) {
+  if (updated === undefined) {
     throw new NotFoundError("Product not found");
   }
 }
 
-export function toggleAvailability(id: number): {
+export async function toggleAvailability(id: number): Promise<{
   readonly is_available: boolean;
-} {
+}> {
   const db = getDb();
-  const product = db
-    .prepare("SELECT is_available FROM products WHERE id = ?")
-    .get(id) as { is_available: number } | undefined;
+  const [product] = await db`
+    SELECT is_available FROM products WHERE id = ${id}
+  ` as Array<{ is_available: boolean }> | undefined[];
 
   if (product === undefined) {
     throw new NotFoundError("Product not found");
   }
 
-  const newStatus = product.is_available === 0 ? 1 : 0;
-  db.prepare("UPDATE products SET is_available = ? WHERE id = ?").run(
-    newStatus,
-    id,
-  );
+  const newStatus = !product.is_available;
+  await db`UPDATE products SET is_available = ${newStatus} WHERE id = ${id}`;
 
-  return { is_available: newStatus === 1 };
+  return { is_available: newStatus };
 }

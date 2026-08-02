@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { FileText } from 'lucide-react';
 import type { AuditLog } from '../../types';
 import * as adminApi from '../../api/admin';
-import { Card } from '../../components/ui/Card';
 import { Spinner } from '../../components/ui/Spinner';
 import { Select } from '../../components/ui/Select';
 import { Pagination } from '../../components/ui/Pagination';
@@ -34,7 +34,7 @@ export function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Audit Logs</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Audit Logs</h1>
 
       <Select
         options={[{ value: 'all', label: 'All Actions' }, ...uniqueActions.map((a) => ({ value: a, label: a }))]}
@@ -44,26 +44,26 @@ export function AuditLogsPage() {
       />
 
       {paged.length === 0 ? (
-        <EmptyState icon="📝" title="No audit logs" description="No audit logs match the current filter" />
+        <EmptyState icon={<FileText className="w-12 h-12" strokeWidth={1.5} />} title="No audit logs" description="No audit logs match the current filter" />
       ) : (
         <>
-          <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div className="bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
             <table className="w-full">
-              <thead className="bg-gray-50">
+              <thead className="bg-[var(--color-surface-alt)]">
                 <tr>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Timestamp</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Action</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Entity</th>
-                  <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Details</th>
+                  <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Timestamp</th>
+                  <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Action</th>
+                  <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Entity</th>
+                  <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[var(--color-border)]">
                 {paged.map((log) => (
-                  <tr key={log.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-xs text-gray-500 whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
-                    <td className="px-4 py-3 text-sm font-medium">{log.action}</td>
-                    <td className="px-4 py-3 text-sm text-gray-600">{log.entity_type} #{log.entity_id}</td>
-                    <td className="px-4 py-3 text-xs text-gray-500 max-w-xs truncate">{log.details}</td>
+                  <tr key={log.id} className="hover:bg-[var(--color-surface-alt)]">
+                    <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] whitespace-nowrap">{new Date(log.created_at).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-sm font-medium text-[var(--color-text-primary)]">{log.action}</td>
+                    <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)]">{log.entity_type} #{log.entity_id}</td>
+                    <td className="px-4 py-3 text-xs text-[var(--color-text-secondary)] max-w-xs truncate">{log.details}</td>
                   </tr>
                 ))}
               </tbody>

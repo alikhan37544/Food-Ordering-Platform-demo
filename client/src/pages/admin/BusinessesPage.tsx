@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Building2 } from 'lucide-react';
 import type { Business } from '../../types';
 import * as adminApi from '../../api/admin';
-import * as businessesApi from '../../api/businesses';
 import { useToast } from '../../components/ui/Toast';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Spinner } from '../../components/ui/Spinner';
 import { Modal } from '../../components/ui/Modal';
@@ -22,11 +21,13 @@ export function BusinessesPage() {
   const [creating, setCreating] = useState(false);
   const [suspendId, setSuspendId] = useState<number | null>(null);
 
+  const load = async () => {
+    const res = await adminApi.getBusinesses();
+    if (res.success && res.data) setBusinesses(res.data);
+  };
+
   useEffect(() => {
-    adminApi.getBusinesses().then((res) => {
-      if (res.success && res.data) setBusinesses(res.data);
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    load().catch(() => {}).finally(() => setLoading(false));
   }, []);
 
   const handleCreate = async () => {
@@ -40,13 +41,11 @@ export function BusinessesPage() {
         address: form.address || undefined,
         slug: form.slug || form.name.toLowerCase().replace(/\s+/g, '-'),
       };
-      await businessesApi.create(data);
+      await adminApi.createBusiness(data);
       showToast({ type: 'success', message: 'Business created!' });
       setShowCreate(false);
       setForm({ name: '', email: '', phone: '', address: '', slug: '' });
-      // Reload
-      const res = await adminApi.getBusinesses();
-      if (res.success && res.data) setBusinesses(res.data);
+      await load();
     } catch {
       showToast({ type: 'error', message: 'Failed to create business' });
     } finally {
@@ -62,8 +61,7 @@ export function BusinessesPage() {
         await adminApi.reactivateBusiness(id);
       }
       showToast({ type: 'success', message: `Business ${currentActive ? 'suspended' : 'reactivated'}!` });
-      const res = await adminApi.getBusinesses();
-      if (res.success && res.data) setBusinesses(res.data);
+      await load();
     } catch {
       showToast({ type: 'error', message: 'Failed to update business status' });
     }
@@ -77,36 +75,36 @@ export function BusinessesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">Businesses</h1>
-        <Button variant="primary" onClick={() => setShowCreate(true)} style={{ backgroundColor: '#4f46e5' }}>+ Create Business</Button>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Businesses</h1>
+        <Button variant="primary" onClick={() => setShowCreate(true)}>+ Create Business</Button>
       </div>
 
       {businesses.length === 0 ? (
-        <EmptyState icon="🏢" title="No businesses yet" description="Create your first business to get started" />
+        <EmptyState icon={<Building2 className="w-12 h-12" strokeWidth={1.5} />} title="No businesses yet" description="Create your first business to get started" />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-[var(--color-surface-alt)]">
               <tr>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Name</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden md:table-cell">Slug</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Status</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden sm:table-cell">Created</th>
-                <th className="text-right text-xs font-medium text-gray-500 uppercase px-4 py-3">Actions</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Name</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden md:table-cell">Slug</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Status</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden sm:table-cell">Created</th>
+                <th className="text-right text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {businesses.map((b) => (
-                <tr key={b.id} className="hover:bg-gray-50">
+                <tr key={b.id} className="hover:bg-[var(--color-surface-alt)]">
                   <td className="px-4 py-3">
-                    <p className="text-sm font-medium text-gray-900">{b.name}</p>
-                    <p className="text-xs text-gray-500">{b.email}</p>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)]">{b.name}</p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">{b.email}</p>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-600 hidden md:table-cell">{b.slug}</td>
+                  <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)] hidden md:table-cell">{b.slug}</td>
                   <td className="px-4 py-3">
                     <Badge variant={b.is_active ? 'success' : 'danger'} dot>{b.is_active ? 'Active' : 'Suspended'}</Badge>
                   </td>
-                  <td className="px-4 py-3 text-sm text-gray-500 hidden sm:table-cell">{new Date(b.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-3 text-sm text-[var(--color-text-secondary)] hidden sm:table-cell">{new Date(b.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       <Link to={`/admin/businesses/${b.id}`}>
@@ -131,7 +129,7 @@ export function BusinessesPage() {
           <Input label="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
           <Input label="Phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
           <Input label="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-          <Button variant="primary" className="w-full" onClick={handleCreate} loading={creating} style={{ backgroundColor: '#4f46e5' }}>Create</Button>
+          <Button variant="primary" className="w-full" onClick={handleCreate} loading={creating}>Create</Button>
         </div>
       </Modal>
 

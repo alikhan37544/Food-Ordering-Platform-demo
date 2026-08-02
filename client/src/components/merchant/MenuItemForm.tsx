@@ -73,7 +73,7 @@ export function MenuItemForm({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="bg-red-50 text-red-700 px-3 py-2 rounded-lg text-sm">{error}</div>
+          <div className="bg-[var(--color-error)]/10 text-[var(--color-error)] px-3 py-2 rounded-lg text-sm">{error}</div>
         )}
         <Input
           label="Product Name"
@@ -82,11 +82,11 @@ export function MenuItemForm({
           required
         />
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+          <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-1">Description</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm focus:border-[--color-primary] focus:outline-none focus:ring-1 focus:ring-[--color-primary]"
+            className="w-full rounded-lg border border-[var(--color-border)] bg-white px-3 py-2 text-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
             rows={3}
           />
         </div>
@@ -99,7 +99,7 @@ export function MenuItemForm({
           required
         />
         <Input
-          label="Base Price ($)"
+          label="Base Price (£)"
           type="number"
           value={price}
           onChange={(e) => setPrice(e.target.value)}

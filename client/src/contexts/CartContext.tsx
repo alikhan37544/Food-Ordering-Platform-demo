@@ -6,7 +6,7 @@ export interface CartItemData {
   variantId?: number;
   variantName?: string;
   unitPrice: number;
-  extras: { name: string; price: number }[];
+  extras: { id: number; name: string; price: number }[];
   quantity: number;
   specialInstructions?: string;
   imageUrl?: string;
@@ -16,7 +16,6 @@ interface CartState {
   items: CartItemData[];
   promoCode: string | null;
   promoDiscount: number;
-  businessId: number | null;
 }
 
 export interface CartContextValue extends CartState {
@@ -39,7 +38,7 @@ function loadCart(): CartState {
   } catch {
     // ignore
   }
-  return { items: [], promoCode: null, promoDiscount: 0, businessId: null };
+  return { items: [], promoCode: null, promoDiscount: 0 };
 }
 
 function saveCart(state: CartState) {
@@ -108,7 +107,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearCart = useCallback(() => {
-    setState({ items: [], promoCode: null, promoDiscount: 0, businessId: null });
+    setState({ items: [], promoCode: null, promoDiscount: 0 });
   }, []);
 
   const applyPromo = useCallback((code: string, discount: number) => {

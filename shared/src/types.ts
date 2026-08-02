@@ -1,5 +1,5 @@
 // ============================================================
-// Shared Types for White-Label Food Ordering Platform
+// Shared Types for Burger Republic — Single-Tenant Burger Joint
 // ============================================================
 
 // --- Literal Union Types (no enums — as const + union per TS iron list) ---
@@ -48,32 +48,35 @@ export const NOTIFICATION_TYPES = [
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
-// --- Domain Interfaces ---
+// --- Value Types ---
 
-export interface Business {
-  readonly id: number;
-  readonly name: string;
-  readonly slug: string;
-  readonly logo_url: string | null;
-  readonly primary_color: string;
-  readonly secondary_color: string;
-  readonly email: string | null;
-  readonly phone: string | null;
-  readonly address: string | null;
-  readonly opening_hours: string; // JSON string
-  readonly delivery_radius_km: number;
-  readonly delivery_fee: number;
-  readonly free_delivery_threshold: number;
-  readonly min_order_amount: number;
-  readonly tax_rate: number;
-  readonly stripe_account_id: string | null;
-  readonly is_active: boolean;
-  readonly created_at: string;
+/**
+ * Nutritional information per serving at Burger Republic.
+ */
+export interface NutritionInfo {
+  readonly calories: number;
+  readonly protein_grams: number;
+  readonly carbs_grams: number;
+  readonly fat_grams: number;
+  readonly fibre_grams: number;
+  readonly salt_grams: number;
 }
+
+/**
+ * UK postal address for Burger Republic deliveries and collections.
+ */
+export interface Address {
+  readonly line1: string;
+  readonly line2?: string;
+  readonly city: string;
+  readonly postcode: string;
+  readonly country: string;
+}
+
+// --- Domain Interfaces ---
 
 export interface User {
   readonly id: number;
-  readonly business_id: number | null;
   readonly email: string;
   readonly name: string;
   readonly password_hash: string;
@@ -90,7 +93,6 @@ export interface User {
 
 export interface Category {
   readonly id: number;
-  readonly business_id: number;
   readonly name: string;
   readonly description: string | null;
   readonly image_url: string | null;
@@ -118,13 +120,12 @@ export interface ProductExtra {
 
 export interface Product {
   readonly id: number;
-  readonly business_id: number;
   readonly category_id: number;
   readonly name: string;
   readonly description: string | null;
   readonly image_url: string | null;
-  readonly allergens: string; // JSON string
-  readonly nutritional_info: string; // JSON string
+  readonly allergens: string; // JSON string of allergens
+  readonly nutritional_info: NutritionInfo | null;
   readonly is_available: boolean;
   readonly stock_count: number;
   readonly created_at: string;
@@ -153,12 +154,12 @@ export interface OrderItem {
   readonly quantity: number;
   readonly unit_price: number;
   readonly special_instructions: string | null;
+  readonly nutrition_snapshot: NutritionInfo | null;
   readonly extras: readonly OrderItemExtra[];
 }
 
 export interface Order {
   readonly id: number;
-  readonly business_id: number;
   readonly user_id: number | null;
   readonly guest_email: string | null;
   readonly guest_name: string | null;
@@ -170,7 +171,8 @@ export interface Order {
   readonly tax: number;
   readonly discount: number;
   readonly total: number;
-  readonly delivery_address: string | null; // JSON string
+  readonly currency: string; // ISO 4217, e.g. "GBP"
+  readonly delivery_address: string | null; // JSON-encoded Address
   readonly notes: string | null;
   readonly promo_code: string | null;
   readonly payment_intent_id: string | null;
@@ -182,7 +184,6 @@ export interface Order {
 
 export interface PromoCode {
   readonly id: number;
-  readonly business_id: number;
   readonly code: string;
   readonly discount_type: DiscountType;
   readonly discount_value: number;
@@ -200,7 +201,6 @@ export interface Review {
   readonly id: number;
   readonly order_id: number;
   readonly user_id: number;
-  readonly business_id: number;
   readonly rating: number;
   readonly comment: string | null;
   readonly created_at: string;
@@ -223,7 +223,6 @@ export interface SavedAddress {
 export interface Notification {
   readonly id: number;
   readonly user_id: number;
-  readonly business_id: number | null;
   readonly title: string;
   readonly body: string;
   readonly type: NotificationType;
@@ -235,7 +234,6 @@ export interface Notification {
 export interface LoyaltyTransaction {
   readonly id: number;
   readonly user_id: number;
-  readonly business_id: number;
   readonly points: number;
   readonly type: LoyaltyTransactionType;
   readonly order_id: number | null;
@@ -246,12 +244,35 @@ export interface LoyaltyTransaction {
 export interface AuditLog {
   readonly id: number;
   readonly user_id: number | null;
-  readonly business_id: number | null;
   readonly action: string;
   readonly entity_type: string;
   readonly entity_id: number | null;
   readonly details: string;
   readonly ip_address: string | null;
+  readonly created_at: string;
+}
+
+/**
+ * Single-tenant business configuration for Burger Republic.
+ * One business per deployment — no slug-based multi-tenancy.
+ */
+export interface Business {
+  readonly id: number;
+  readonly name: string;
+  readonly slug: string;
+  readonly email: string | null;
+  readonly phone: string | null;
+  readonly address: string | null;
+  readonly logo_url: string | null;
+  readonly primary_color: string;
+  readonly secondary_color: string;
+  readonly delivery_radius_km: number;
+  readonly delivery_fee: number;
+  readonly free_delivery_threshold: number;
+  readonly min_order_amount: number;
+  readonly tax_rate: number;
+  readonly is_active: boolean;
+  readonly closure_message: string | null;
   readonly created_at: string;
 }
 

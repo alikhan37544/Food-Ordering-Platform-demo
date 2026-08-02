@@ -19,8 +19,8 @@ const router = Router();
 // Auth
 router.use("/auth", authRoutes);
 
-// Businesses (public + admin)
-router.use("/businesses", businessRoutes);
+// Business (public)
+router.use("/business", businessRoutes);
 
 // Admin (superadmin only)
 router.use("/admin", adminRoutes);
@@ -36,18 +36,12 @@ router.use("/notifications", notificationRoutes);
 // Stripe
 router.use("/stripe", stripeRoutes);
 
-// Business-scoped routes — mounted with :businessId prefix
-router.use("/businesses/:businessId/categories", categoryRoutes);
-router.use("/businesses/:businessId/products", productRoutes);
-router.use("/businesses/:businessId/orders", orderRoutes);
-router.use("/businesses/:businessId/promos", promoRoutes);
-router.use("/businesses/:businessId/reviews", reviewRoutes);
-router.use("/businesses/:businessId/reports", reportRoutes);
-
-// Business users (special case: requires :businessId but managed via userRoutes internally)
-router.use("/businesses/:businessId", userRoutes);
-
-// Reorder route for order routes (needs to be accessible at /orders/...)
-router.use("/", orderRoutes);
+// Entity routes (single business — no businessId prefix)
+router.use("/categories", categoryRoutes);
+router.use("/products", productRoutes);
+router.use("/orders", orderRoutes);
+router.use("/promos", promoRoutes);
+router.use("/reviews", reviewRoutes);
+router.use("/reports", reportRoutes);
 
 export { router as apiRoutes };

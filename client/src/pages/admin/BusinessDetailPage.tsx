@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import type { Business } from '../../types';
 import * as adminApi from '../../api/admin';
 import * as businessesApi from '../../api/businesses';
@@ -18,7 +19,7 @@ export function BusinessDetailPage() {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '', email: '', phone: '', address: '',
-    logo_url: '', primary_color: '#2563eb', secondary_color: '#1e40af',
+    logo_url: '', primary_color: '#E07B39', secondary_color: '#2D1B0E',
   });
 
   useEffect(() => {
@@ -44,19 +45,17 @@ export function BusinessDetailPage() {
     if (!business || !id) return;
     setSaving(true);
     try {
-      // Update business info
-      await businessesApi.update(business.id, {
+      await businessesApi.update({
         name: form.name,
         email: form.email,
         phone: form.phone,
         address: form.address,
-      });
-      // Update white-label
+      } as never);
       await adminApi.updateWhiteLabel(business.id, {
         logo_url: form.logo_url,
         primary_color: form.primary_color,
         secondary_color: form.secondary_color,
-      });
+      } as never);
       showToast({ type: 'success', message: 'Business updated!' });
     } catch {
       showToast({ type: 'error', message: 'Failed to save' });
@@ -85,21 +84,23 @@ export function BusinessDetailPage() {
   }
 
   if (!business) {
-    return <div className="text-center py-20 text-gray-500">Business not found</div>;
+    return <div className="text-center py-20 text-[var(--color-text-secondary)]">Business not found</div>;
   }
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <Link to="/admin/businesses" className="text-sm text-indigo-600 hover:underline">← Back to Businesses</Link>
+      <Link to="/admin/businesses" className="inline-flex items-center gap-1 text-sm text-[var(--color-primary)] hover:underline">
+        <ArrowLeft className="w-4 h-4" /> Back to Businesses
+      </Link>
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-gray-900">{business.name}</h1>
+        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{business.name}</h1>
         <Badge variant={business.is_active ? 'success' : 'danger'} dot>
           {business.is_active ? 'Active' : 'Suspended'}
         </Badge>
       </div>
 
       <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Business Info</h3>
+        <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">Business Info</h3>
         <div className="space-y-4">
           <Input label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <Input label="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -109,19 +110,19 @@ export function BusinessDetailPage() {
       </Card>
 
       <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">White-label</h3>
+        <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">White-label</h3>
         <div className="space-y-4">
           <Input label="Logo URL" value={form.logo_url} onChange={(e) => setForm({ ...form, logo_url: e.target.value })} placeholder="https://..." />
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Primary Color</label>
+              <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">Primary Color</label>
               <div className="flex gap-2 items-center">
                 <input type="color" value={form.primary_color} onChange={(e) => setForm({ ...form, primary_color: e.target.value })} className="w-10 h-10 rounded border cursor-pointer" />
                 <Input value={form.primary_color} onChange={(e) => setForm({ ...form, primary_color: e.target.value })} />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Secondary Color</label>
+              <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">Secondary Color</label>
               <div className="flex gap-2 items-center">
                 <input type="color" value={form.secondary_color} onChange={(e) => setForm({ ...form, secondary_color: e.target.value })} className="w-10 h-10 rounded border cursor-pointer" />
                 <Input value={form.secondary_color} onChange={(e) => setForm({ ...form, secondary_color: e.target.value })} />
@@ -132,7 +133,7 @@ export function BusinessDetailPage() {
       </Card>
 
       <div className="flex gap-3">
-        <Button variant="primary" onClick={handleSave} loading={saving} style={{ backgroundColor: '#4f46e5' }}>Save Changes</Button>
+        <Button variant="primary" onClick={handleSave} loading={saving}>Save Changes</Button>
         <Button variant={business.is_active ? 'danger' : 'primary'} onClick={handleSuspend}>
           {business.is_active ? 'Suspend Business' : 'Reactivate Business'}
         </Button>

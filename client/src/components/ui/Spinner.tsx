@@ -1,4 +1,5 @@
 import React from 'react';
+import { Loader2 } from 'lucide-react';
 
 type SpinnerSize = 'sm' | 'md' | 'lg';
 
@@ -8,15 +9,15 @@ interface SpinnerProps {
 }
 
 const sizeMap: Record<SpinnerSize, string> = {
-  sm: 'w-4 h-4 border-2',
-  md: 'w-8 h-8 border-3',
-  lg: 'w-12 h-12 border-4',
+  sm: 'w-4 h-4',
+  md: 'w-5 h-5',
+  lg: 'w-8 h-8',
 };
 
 export function Spinner({ size = 'md', className = '' }: SpinnerProps) {
   return (
-    <div
-      className={`inline-block animate-spin rounded-full border-gray-300 border-t-[--color-primary] ${sizeMap[size]} ${className}`}
+    <Loader2
+      className={`animate-spin text-[var(--color-primary)] ${sizeMap[size]} ${className}`}
       role="status"
       aria-label="Loading"
     />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Spinner } from './Spinner';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Loader2 } from 'lucide-react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -21,13 +22,15 @@ interface ButtonProps {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[--color-primary] hover:bg-[--color-primary-hover] text-white shadow-sm',
+    'bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] text-white shadow-[var(--shadow-sm)]',
   secondary:
-    'bg-[--color-secondary] hover:bg-[--color-secondary-hover] text-white shadow-sm',
+    'bg-[var(--color-secondary)] hover:bg-[var(--color-secondary-hover)] text-white shadow-[var(--shadow-sm)]',
   outline:
-    'border-2 border-[--color-primary] text-[--color-primary] hover:bg-[--color-primary] hover:text-white',
-  ghost: 'text-gray-600 hover:bg-gray-100',
-  danger: 'bg-red-600 hover:bg-red-700 text-white shadow-sm',
+    'border-2 border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white',
+  ghost:
+    'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-alt)]',
+  danger:
+    'bg-[var(--color-error)] hover:bg-[var(--color-error)] text-white shadow-[var(--shadow-sm)]',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -49,24 +52,45 @@ export function Button({
   as: Component,
   to,
 }: ButtonProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   const baseClasses =
-    'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--color-primary] disabled:opacity-50 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center font-medium rounded-[var(--radius-md)] transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[var(--color-primary)] disabled:opacity-50 disabled:cursor-not-allowed';
 
   const classes = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+
+  const motionProps = prefersReducedMotion
+    ? {}
+    : {
+        whileTap: { scale: 0.97 },
+        whileHover: { scale: 1.02 },
+      };
+
+  const content = (
+    <>
+      {loading && <Loader2 className="animate-spin mr-2 w-4 h-4" />}
+      {children}
+    </>
+  );
 
   if (Component && to) {
     return (
       <Component to={to} className={classes} style={style}>
-        {loading && <Spinner size="sm" className="mr-2" />}
-        {children}
+        {content}
       </Component>
     );
   }
 
   return (
-    <button type={type} onClick={onClick} disabled={disabled || loading} className={classes} style={style}>
-      {loading && <Spinner size="sm" className="mr-2" />}
-      {children}
-    </button>
+    <motion.button
+      type={type}
+      onClick={onClick}
+      disabled={disabled || loading}
+      className={classes}
+      style={style}
+      {...motionProps}
+    >
+      {content}
+    </motion.button>
   );
 }

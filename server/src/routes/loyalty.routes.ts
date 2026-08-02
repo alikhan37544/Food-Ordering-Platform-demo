@@ -9,32 +9,30 @@ import type { Request, Response, NextFunction } from "express";
 const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
 
 const redeemSchema = z.object({
   points: z.number().int().positive(),
-  businessId: z.number().int().positive(),
 });
 
 // Get loyalty balance + transactions
 router.get(
   "/me",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) {
       res.status(401).json({ success: false, error: "UNAUTHORIZED" });
       return;
     }
-    const result = loyaltyService.getLoyaltyBalance(req.user.userId);
+    const result = await loyaltyService.getLoyaltyBalance(req.user.userId);
     res.json({ success: true, data: result });
   }),
 );
@@ -44,18 +42,20 @@ router.post(
   "/me/redeem",
   authenticate,
   validate(redeemSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const body = req.body as { points: number; businessId: number };
-    const result = loyaltyService.redeemPoints(req.user.userId, {
+    const body = req.body as { points: number };
+    const result = await loyaltyService.redeemPoints(req.user.userId, {
       points: body.points,
-      businessId: body.businessId,
     });
-    auditLog(req, {
-      action: "loyalty.redeem",
-      entityType: "loyalty",
-      details: JSON.stringify(body),
-    });
+    await auditLog(
+      req.user.userId,
+      "loyalty.redeem",
+      "loyalty",
+      null,
+      { points: body.points },
+      req.ip,
+    );
     res.json({ success: true, data: result });
   }),
 );
@@ -64,9 +64,9 @@ router.post(
 router.post(
   "/birthday-check",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const result = loyaltyService.birthdayCheck(req.user.userId);
+    const result = await loyaltyService.birthdayCheck(req.user.userId);
     res.json({ success: true, data: result });
   }),
 );
@@ -75,10 +75,10 @@ router.post(
 router.post(
   "/referral/:code",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const code = req.params["code"] ?? "";
-    loyaltyService.awardReferralPoints(code, req.user.userId);
+    await loyaltyService.awardReferralPoints(code, req.user.userId);
     res.json({ success: true, message: "Referral points awarded" });
   }),
 );

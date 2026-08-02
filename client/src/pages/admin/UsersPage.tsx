@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Users } from 'lucide-react';
 import type { User, UserRole } from '../../types';
 import { USER_ROLES } from '../../types';
 import * as adminApi from '../../api/admin';
@@ -59,7 +60,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Users</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Users</h1>
 
       <div className="flex flex-col sm:flex-row gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Search users..." className="flex-1" />
@@ -72,30 +73,30 @@ export function UsersPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon="👥" title="No users found" description="Try adjusting your search or filter" />
+        <EmptyState icon={<Users className="w-12 h-12" strokeWidth={1.5} />} title="No users found" description="Try adjusting your search or filter" />
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] overflow-hidden">
           <table className="w-full">
-            <thead className="bg-gray-50">
+            <thead className="bg-[var(--color-surface-alt)]">
               <tr>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">User</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3">Role</th>
-                <th className="text-left text-xs font-medium text-gray-500 uppercase px-4 py-3 hidden sm:table-cell">Status</th>
-                <th className="text-right text-xs font-medium text-gray-500 uppercase px-4 py-3">Actions</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">User</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Role</th>
+                <th className="text-left text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3 hidden sm:table-cell">Status</th>
+                <th className="text-right text-xs font-medium text-[var(--color-text-secondary)] uppercase px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-[var(--color-border)]">
               {filtered.map((u) => (
-                <tr key={u.id} className="hover:bg-gray-50">
+                <tr key={u.id} className="hover:bg-[var(--color-surface-alt)]">
                   <td className="px-4 py-3">
-                    <p className="text-sm font-medium text-gray-900">{u.name}</p>
-                    <p className="text-xs text-gray-500">{u.email}</p>
+                    <p className="text-sm font-medium text-[var(--color-text-primary)]">{u.name}</p>
+                    <p className="text-xs text-[var(--color-text-secondary)]">{u.email}</p>
                   </td>
                   <td className="px-4 py-3">
                     <select
                       value={u.role}
                       onChange={(e) => handleRoleChange(u.id, e.target.value)}
-                      className="border border-gray-200 rounded px-2 py-1 text-xs"
+                      className="border border-[var(--color-border)] rounded px-2 py-1 text-xs"
                     >
                       {USER_ROLES.map((r) => (
                         <option key={r} value={r}>{r}</option>

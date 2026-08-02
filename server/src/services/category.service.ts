@@ -2,22 +2,18 @@ import { getDb } from "../db/connection.js";
 import { NotFoundError } from "../utils/AppError.js";
 import type { Category } from "@food-ordering/shared";
 
-export function listCategories(
-  businessId: number,
-): readonly Category[] {
+export async function listCategories(): Promise<readonly Category[]> {
   const db = getDb();
-  return db
-    .prepare(
-      `SELECT * FROM categories WHERE business_id = ? AND is_active = 1 ORDER BY sort_order ASC`,
-    )
-    .all(businessId) as readonly Category[];
+  return await db`
+    SELECT * FROM categories WHERE is_active = TRUE ORDER BY sort_order ASC
+  ` as readonly Category[];
 }
 
-export function getCategory(id: number): Record<string, unknown> {
+export async function getCategory(id: number): Promise<Record<string, unknown>> {
   const db = getDb();
-  const category = db
-    .prepare("SELECT * FROM categories WHERE id = ?")
-    .get(id) as Record<string, unknown> | undefined;
+  const [category] = await db`
+    SELECT * FROM categories WHERE id = ${id}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (category === undefined) {
     throw new NotFoundError("Category not found");
@@ -26,43 +22,35 @@ export function getCategory(id: number): Record<string, unknown> {
   return category;
 }
 
-export function createCategory(params: {
-  readonly business_id: number;
+export async function createCategory(params: {
   readonly name: string;
   readonly description?: string;
   readonly image_url?: string;
   readonly sort_order?: number;
-}): Record<string, unknown> {
+}): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const maxOrder = db
-    .prepare(
-      "SELECT MAX(sort_order) as max_order FROM categories WHERE business_id = ?",
-    )
-    .get(params.business_id) as { max_order: number | null };
+  const [maxRow] = await db`
+    SELECT MAX(sort_order) as max_order FROM categories
+  ` as Array<{ max_order: number | null }>;
 
   const sortOrder =
-    params.sort_order ?? ((maxOrder.max_order ?? 0) + 1);
+    params.sort_order ?? ((maxRow.max_order ?? 0) + 1);
 
-  const result = db
-    .prepare(
-      `INSERT INTO categories (business_id, name, description, image_url, sort_order)
-       VALUES (?, ?, ?, ?, ?)`,
-    )
-    .run(
-      params.business_id,
-      params.name,
-      params.description ?? null,
-      params.image_url ?? null,
-      sortOrder,
-    );
+  const [inserted] = await db`
+    INSERT INTO categories (name, description, image_url, sort_order)
+    VALUES (${params.name}, ${params.description ?? null}, ${params.image_url ?? null}, ${sortOrder})
+    RETURNING id
+  `;
 
-  return db
-    .prepare("SELECT * FROM categories WHERE id = ?")
-    .get(result.lastInsertRowid) as Record<string, unknown>;
+  const [category] = await db`
+    SELECT * FROM categories WHERE id = ${inserted.id}
+  ` as Array<Record<string, unknown>>;
+
+  return category;
 }
 
-export function updateCategory(
+export async function updateCategory(
   id: number,
   params: {
     readonly name?: string;
@@ -70,79 +58,66 @@ export function updateCategory(
     readonly image_url?: string;
     readonly is_active?: boolean;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare("SELECT * FROM categories WHERE id = ?")
-    .get(id);
+  const [existing] = await db`SELECT id FROM categories WHERE id = ${id}`;
   if (existing === undefined) {
     throw new NotFoundError("Category not found");
   }
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  let setClause = db``;
+  let hasField = false;
 
   if (params.name !== undefined) {
-    fields.push("name = ?");
-    values.push(params.name);
+    setClause = hasField ? db`${setClause}, name = ${params.name}` : db`name = ${params.name}`;
+    hasField = true;
   }
   if (params.description !== undefined) {
-    fields.push("description = ?");
-    values.push(params.description);
+    setClause = hasField ? db`${setClause}, description = ${params.description}` : db`description = ${params.description}`;
+    hasField = true;
   }
   if (params.image_url !== undefined) {
-    fields.push("image_url = ?");
-    values.push(params.image_url);
+    setClause = hasField ? db`${setClause}, image_url = ${params.image_url}` : db`image_url = ${params.image_url}`;
+    hasField = true;
   }
   if (params.is_active !== undefined) {
-    fields.push("is_active = ?");
-    values.push(params.is_active ? 1 : 0);
+    setClause = hasField ? db`${setClause}, is_active = ${params.is_active}` : db`is_active = ${params.is_active}`;
+    hasField = true;
   }
 
-  if (fields.length > 0) {
-    values.push(id);
-    db.prepare(
-      `UPDATE categories SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
+  if (hasField) {
+    await db`UPDATE categories SET ${setClause} WHERE id = ${id}`;
   }
 
-  return db
-    .prepare("SELECT * FROM categories WHERE id = ?")
-    .get(id) as Record<string, unknown>;
+  const [category] = await db`
+    SELECT * FROM categories WHERE id = ${id}
+  ` as Array<Record<string, unknown>>;
+
+  return category;
 }
 
-export function deleteCategory(id: number): void {
+export async function deleteCategory(id: number): Promise<void> {
   const db = getDb();
-  const result = db
-    .prepare("UPDATE categories SET is_active = 0 WHERE id = ?")
-    .run(id);
+  const [updated] = await db`
+    UPDATE categories SET is_active = FALSE WHERE id = ${id} RETURNING id
+  ` as Array<{ id: number }> | undefined[];
 
-  if (result.changes === 0) {
+  if (updated === undefined) {
     throw new NotFoundError("Category not found");
   }
 }
 
-export function reorderCategories(
+export async function reorderCategories(
   items: readonly { readonly id: number; readonly sort_order: number }[],
-): void {
+): Promise<void> {
   const db = getDb();
-  const stmt = db.prepare(
-    "UPDATE categories SET sort_order = ? WHERE id = ?",
-  );
 
-  const reorder = db.transaction(
-    (
-      entries: readonly {
-        readonly id: number;
-        readonly sort_order: number;
-      }[],
-    ) => {
-      for (const entry of entries) {
-        stmt.run(entry.sort_order, entry.id);
-      }
-    },
-  );
-
-  reorder(items);
+  await db.begin(async (tx) => {
+    for (const entry of items) {
+      await tx`
+        UPDATE categories SET sort_order = ${entry.sort_order} WHERE id = ${entry.id}
+      `;
+    }
+  });
 }

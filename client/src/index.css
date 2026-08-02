@@ -1,14 +1,67 @@
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-secondary: #1e40af;
-  --color-secondary-hover: #1e3a8a;
+  /* Brand Colors */
+  --color-primary: #E07B39;
+  --color-primary-hover: #C96A2E;
+  --color-primary-light: #F5D5B8;
+  --color-secondary: #2D1B0E;
+  --color-secondary-hover: #1A0F08;
+  --color-accent: #4CAF50;
+  --color-accent-hover: #388E3C;
+
+  /* Surfaces */
+  --color-surface: #FFF8F0;
+  --color-surface-alt: #F5EDE3;
+  --color-surface-raised: #FFFFFF;
+
+  /* Text */
+  --color-text-primary: #1A1A1A;
+  --color-text-secondary: #6B5E53;
+  --color-text-muted: #9B8E84;
+
+  /* Borders */
+  --color-border: #E0D5C7;
+  --color-border-hover: #C4B5A5;
+
+  /* Semantic */
+  --color-success: #4CAF50;
+  --color-warning: #F59E0B;
+  --color-error: #EF4444;
+  --color-info: #3B82F6;
+
+  /* Typography */
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body: 'Inter', sans-serif;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
-body {
-  @apply bg-gray-50 text-gray-900 antialiased;
+@layer base {
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-surface);
+    color: var(--color-text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+  }
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
+import { ShoppingCart, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useParams } from 'react-router-dom';
 import { useCart } from '../../hooks/useCart';
 import { useToast } from '../../components/ui/Toast';
 import * as promosApi from '../../api/promos';
@@ -12,7 +12,6 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 
 export function CartPage() {
-  const { businessSlug } = useParams<{ businessSlug: string }>();
   const navigate = useNavigate();
   const { business } = useBusiness();
   const { items, promoCode, applyPromo, removePromo, updateQuantity, removeItem } = useCart();
@@ -24,13 +23,13 @@ export function CartPage() {
     if (!promoInput.trim() || !business) return;
     setPromoLoading(true);
     try {
-      const res = await promosApi.validate(business.id, {
+      const res = await promosApi.validate({
         code: promoInput.trim().toUpperCase(),
-        order_total: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
+        subtotal: items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
       });
       if (res.success && res.data) {
-        applyPromo(promoInput.trim().toUpperCase(), res.data.discount_amount);
-        showToast({ type: 'success', message: `Promo applied! -$${res.data.discount_amount.toFixed(2)}` });
+        applyPromo(promoInput.trim().toUpperCase(), res.data.discount);
+        showToast({ type: 'success', message: `Promo applied! -£${res.data.discount.toFixed(2)}` });
       } else {
         showToast({ type: 'error', message: res.error ?? 'Invalid promo code' });
       }
@@ -44,12 +43,12 @@ export function CartPage() {
   if (items.length === 0) {
     return (
       <EmptyState
-        icon="🛒"
+        icon={<ShoppingCart className="w-12 h-12" strokeWidth={1.5} />}
         title="Your cart is empty"
         description="Add some delicious items from the menu!"
         action={{
           label: 'Browse Menu',
-          onClick: () => navigate(`/${businessSlug}/menu`),
+          onClick: () => navigate('/menu'),
         }}
       />
     );
@@ -57,11 +56,11 @@ export function CartPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Your Cart</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Your Cart</h1>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Cart items */}
-        <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-4">
+        <div className="lg:col-span-2 bg-[var(--color-surface-raised)] rounded-[var(--radius-lg)] border border-[var(--color-border)] p-4">
           {items.map((item, idx) => (
             <CartItemComponent
               key={`${item.productId}-${item.variantId}-${idx}`}
@@ -73,15 +72,15 @@ export function CartPage() {
           ))}
 
           {/* Promo section */}
-          <div className="mt-4 pt-4 border-t border-gray-100">
+          <div className="mt-4 pt-4 border-t border-[var(--color-border)]">
             {promoCode ? (
-              <div className="flex items-center justify-between bg-green-50 px-3 py-2 rounded-lg">
-                <span className="text-sm text-green-700 font-medium">
+              <div className="flex items-center justify-between bg-[var(--color-success)]/10 px-3 py-2 rounded-[var(--radius-md)]">
+                <span className="text-sm text-[var(--color-success)] font-medium">
                   🎉 Promo "{promoCode}" applied
                 </span>
                 <button
                   onClick={removePromo}
-                  className="text-sm text-red-600 hover:underline"
+                  className="text-sm text-[var(--color-error)] hover:underline"
                 >
                   Remove
                 </button>
@@ -107,16 +106,16 @@ export function CartPage() {
           </div>
 
           <Link
-            to={`/${businessSlug}/menu`}
-            className="inline-flex items-center mt-4 text-sm text-[--color-primary] hover:underline"
+            to="/menu"
+            className="inline-flex items-center gap-1 mt-4 text-sm text-[var(--color-primary)] hover:underline"
           >
-            ← Continue Shopping
+            <ArrowLeft className="w-4 h-4" /> Continue Shopping
           </Link>
         </div>
 
         {/* Summary */}
         <div>
-          <CartSummary onCheckout={() => navigate(`/${businessSlug}/checkout`)} />
+          <CartSummary onCheckout={() => navigate('/checkout')} />
         </div>
       </div>
     </div>

@@ -2,21 +2,19 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../middleware/auth.js";
 import { requireRole } from "../middleware/role-guard.js";
-import { enforceBusinessScope } from "../middleware/business-scope.js";
 import { validate } from "../middleware/validate.js";
 import * as reportService from "../services/report.service.js";
 import type { Request, Response, NextFunction } from "express";
 
-const router = Router({ mergeParams: true });
+const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -31,24 +29,15 @@ const reportQuerySchema = z.object({
     .transform((v) => (v !== undefined ? parseInt(v, 10) : undefined)),
 });
 
-function getBusinessId(req: Request): number {
-  const bId = req.params["businessId"];
-  if (bId === undefined) throw new Error("businessId param required");
-  return parseInt(bId, 10);
-}
-
 // Sales report
 router.get(
   "/sales",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reportQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { from?: string; to?: string; groupBy?: string };
-    const report = reportService.getSalesReport({
-      businessId,
+    const report = await reportService.getSalesReport({
       from: query.from,
       to: query.to,
       groupBy: query.groupBy,
@@ -62,13 +51,10 @@ router.get(
   "/products",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reportQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { from?: string; to?: string; limit?: string };
-    const report = reportService.getTopProducts({
-      businessId,
+    const report = await reportService.getTopProducts({
       from: query.from,
       to: query.to,
       limit: query.limit !== undefined ? parseInt(query.limit, 10) : undefined,
@@ -82,13 +68,10 @@ router.get(
   "/customers",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reportQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { from?: string; to?: string };
-    const report = reportService.getCustomerReport({
-      businessId,
+    const report = await reportService.getCustomerReport({
       from: query.from,
       to: query.to,
     });
@@ -101,13 +84,10 @@ router.get(
   "/vat",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reportQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { from?: string; to?: string };
-    const report = reportService.getVatReport({
-      businessId,
+    const report = await reportService.getVatReport({
       from: query.from,
       to: query.to,
     });
@@ -120,13 +100,10 @@ router.get(
   "/payments",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reportQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { from?: string; to?: string };
-    const report = reportService.getPaymentReport({
-      businessId,
+    const report = await reportService.getPaymentReport({
       from: query.from,
       to: query.to,
     });

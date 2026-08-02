@@ -2,29 +2,27 @@ import { getDb } from "../db/connection.js";
 import { NotFoundError, ValidationError } from "../utils/AppError.js";
 import type { UserRole } from "@food-ordering/shared";
 
-export function getUserProfile(
+export async function getUserProfile(
   userId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
-  const user = db
-    .prepare(
-      `SELECT id, business_id, email, name, phone, role, loyalty_points, marketing_opt_in, birthday, referral_code, is_active, created_at
-       FROM users WHERE id = ?`,
-    )
-    .get(userId) as Record<string, unknown> | undefined;
+  const [user] = await db`
+    SELECT id, email, name, phone, role, loyalty_points, marketing_opt_in, birthday, referral_code, is_active, created_at
+    FROM users WHERE id = ${userId}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (user === undefined) {
     throw new NotFoundError("User not found");
   }
 
-  const addresses = db
-    .prepare("SELECT * FROM saved_addresses WHERE user_id = ?")
-    .all(userId);
+  const addresses = await db`
+    SELECT * FROM saved_addresses WHERE user_id = ${userId}
+  `;
 
   return { ...user, addresses };
 }
 
-export function updateUserProfile(
+export async function updateUserProfile(
   userId: number,
   params: {
     readonly name?: string;
@@ -32,133 +30,103 @@ export function updateUserProfile(
     readonly marketing_opt_in?: boolean;
     readonly birthday?: string;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  let setClause = db``;
+  let hasField = false;
 
   if (params.name !== undefined) {
-    fields.push("name = ?");
-    values.push(params.name);
+    setClause = hasField ? db`${setClause}, name = ${params.name}` : db`name = ${params.name}`;
+    hasField = true;
   }
   if (params.phone !== undefined) {
-    fields.push("phone = ?");
-    values.push(params.phone);
+    setClause = hasField ? db`${setClause}, phone = ${params.phone}` : db`phone = ${params.phone}`;
+    hasField = true;
   }
   if (params.marketing_opt_in !== undefined) {
-    fields.push("marketing_opt_in = ?");
-    values.push(params.marketing_opt_in ? 1 : 0);
+    setClause = hasField ? db`${setClause}, marketing_opt_in = ${params.marketing_opt_in}` : db`marketing_opt_in = ${params.marketing_opt_in}`;
+    hasField = true;
   }
   if (params.birthday !== undefined) {
-    fields.push("birthday = ?");
-    values.push(params.birthday);
+    setClause = hasField ? db`${setClause}, birthday = ${params.birthday}` : db`birthday = ${params.birthday}`;
+    hasField = true;
   }
 
-  if (fields.length > 0) {
-    values.push(userId);
-    db.prepare(
-      `UPDATE users SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
+  if (hasField) {
+    await db`UPDATE users SET ${setClause} WHERE id = ${userId}`;
   }
 
   return getUserProfile(userId);
 }
 
-export function listBusinessUsers(
-  businessId: number,
+export async function listAllUsers(
   search?: string,
-): readonly Record<string, unknown>[] {
+): Promise<readonly Record<string, unknown>[]> {
   const db = getDb();
 
-  let query = `SELECT id, email, name, phone, role, loyalty_points, is_active, created_at
-               FROM users WHERE business_id = ?`;
-
-  const params: unknown[] = [businessId];
+  let query = db`
+    SELECT id, email, name, phone, role, loyalty_points, is_active, created_at
+    FROM users WHERE 1=1
+  `;
 
   if (search !== undefined && search.length > 0) {
-    query += " AND (name LIKE ? OR email LIKE ?)";
-    params.push(`%${search}%`, `%${search}%`);
+    query = db`${query} AND (name ILIKE ${`%${search}%`} OR email ILIKE ${`%${search}%`})`;
   }
 
-  query += " ORDER BY created_at DESC";
+  query = db`${query} ORDER BY created_at DESC`;
 
-  return db.prepare(query).all(...params) as readonly Record<string, unknown>[];
+  return await query as readonly Record<string, unknown>[];
 }
 
-export function changeUserRole(
+export async function changeUserRole(
   userId: number,
   role: UserRole,
-  businessId?: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
-  const user = db
-    .prepare("SELECT id FROM users WHERE id = ?")
-    .get(userId) as { id: number } | undefined;
+  const [user] = await db`
+    SELECT id FROM users WHERE id = ${userId}
+  ` as Array<{ id: number }> | undefined[];
 
   if (user === undefined) {
     throw new NotFoundError("User not found");
   }
 
-  if (role === "merchant" && businessId === undefined) {
+  if (role === "merchant") {
     throw new ValidationError(
-      "businessId is required for merchant role",
+      "Merchant role is deprecated in single-business mode",
     );
   }
 
-  db.prepare(
-    "UPDATE users SET role = ?, business_id = ? WHERE id = ?",
-  ).run(role, businessId ?? null, userId);
+  await db`UPDATE users SET role = ${role} WHERE id = ${userId}`;
 
-  return db
-    .prepare(
-      `SELECT id, email, name, role, business_id, is_active, created_at
-       FROM users WHERE id = ?`,
-    )
-    .get(userId) as Record<string, unknown>;
+  const [updated] = await db`
+    SELECT id, email, name, role, is_active, created_at
+    FROM users WHERE id = ${userId}
+  ` as Array<Record<string, unknown>>;
+
+  return updated;
 }
 
-export function toggleUserSuspension(
+export async function toggleUserSuspension(
   userId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
-  const user = db
-    .prepare("SELECT id, is_active FROM users WHERE id = ?")
-    .get(userId) as { id: number; is_active: number } | undefined;
+  const [user] = await db`
+    SELECT id, is_active FROM users WHERE id = ${userId}
+  ` as Array<{ id: number; is_active: boolean }> | undefined[];
 
   if (user === undefined) {
     throw new NotFoundError("User not found");
   }
 
-  const newStatus = user.is_active === 0 ? 1 : 0;
-  db.prepare("UPDATE users SET is_active = ? WHERE id = ?").run(
-    newStatus,
-    userId,
-  );
+  const newStatus = !user.is_active;
+  await db`UPDATE users SET is_active = ${newStatus} WHERE id = ${userId}`;
 
-  return db
-    .prepare(
-      `SELECT id, email, name, role, business_id, is_active, created_at
-       FROM users WHERE id = ?`,
-    )
-    .get(userId) as Record<string, unknown>;
-}
+  const [updated] = await db`
+    SELECT id, email, name, role, is_active, created_at
+    FROM users WHERE id = ${userId}
+  ` as Array<Record<string, unknown>>;
 
-export function listAllUsers(
-  search?: string,
-): readonly Record<string, unknown>[] {
-  const db = getDb();
-  let query = `SELECT id, email, name, phone, role, loyalty_points, is_active, business_id, created_at
-               FROM users WHERE 1=1`;
-
-  const params: unknown[] = [];
-
-  if (search !== undefined && search.length > 0) {
-    query += " AND (name LIKE ? OR email LIKE ?)";
-    params.push(`%${search}%`, `%${search}%`);
-  }
-
-  query += " ORDER BY created_at DESC";
-
-  return db.prepare(query).all(...params) as readonly Record<string, unknown>[];
+  return updated;
 }

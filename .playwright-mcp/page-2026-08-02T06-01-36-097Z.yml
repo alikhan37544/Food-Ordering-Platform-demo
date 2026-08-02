@@ -1,0 +1,6 @@
+- generic [ref=f16e4]:
+  - heading "403" [level=1] [ref=f16e9]
+  - paragraph [ref=f16e10]: Access Denied — You don't have permission to view this page.
+  - link [ref=f16e11] [cursor=pointer]:
+    - /url: /
+    - button "Go Home" [ref=f16e12]

@@ -10,7 +10,6 @@ declare global {
       user?: {
         readonly userId: number;
         readonly role: UserRole;
-        readonly businessId: number | null;
       };
     }
   }
@@ -32,7 +31,6 @@ export function authenticate(
   req.user = {
     userId: payload.userId,
     role: payload.role,
-    businessId: payload.businessId ?? null,
   };
 
   next();
@@ -59,7 +57,6 @@ export function optionalAuth(
     req.user = {
       userId: payload.userId,
       role: payload.role,
-      businessId: payload.businessId ?? null,
     };
   } catch {
     // Token invalid — proceed without user

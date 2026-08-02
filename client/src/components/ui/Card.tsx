@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 
 type CardPadding = 'none' | 'sm' | 'md' | 'lg';
 
@@ -24,14 +25,26 @@ export function Card({
   className = '',
   children,
 }: CardProps) {
+  const prefersReducedMotion = useReducedMotion();
+
+  const baseClasses = `bg-[var(--color-surface-raised)] rounded-[var(--radius-md)] border border-[var(--color-border)] ${paddingClasses[padding]} ${
+    hover ? 'cursor-pointer shadow-[var(--shadow-sm)]' : 'shadow-[var(--shadow-sm)]'
+  } ${className}`;
+
+  const motionProps =
+    hover && !prefersReducedMotion
+      ? {
+          whileHover: { y: -4, boxShadow: 'var(--shadow-lg)' },
+        }
+      : {};
+
   return (
-    <div
-      className={`bg-white rounded-xl border border-gray-200 ${paddingClasses[padding]} ${
-        hover ? 'hover:shadow-md hover:border-gray-300 transition-shadow cursor-pointer' : 'shadow-sm'
-      } ${onClick ? 'cursor-pointer' : ''} ${className}`}
+    <motion.div
+      className={baseClasses}
       onClick={onClick}
+      {...motionProps}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }

@@ -5,6 +5,7 @@ export type {
   DiscountType,
   LoyaltyTransactionType,
   NotificationType,
+  NutritionInfo,
   Business,
   User,
   Category,

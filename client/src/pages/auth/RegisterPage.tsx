@@ -40,16 +40,16 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-surface)] px-4">
       <Card className="w-full max-w-md" padding="lg">
         <div className="text-center mb-6">
-          <span className="text-4xl">🍕</span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-2">Create Account</h1>
-          <p className="text-sm text-gray-500 mt-1">Join our food ordering platform</p>
+          <span className="text-4xl">🍔</span>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)] mt-2">Create Account</h1>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-1">Join our food ordering platform</p>
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-700 px-4 py-2 rounded-lg text-sm mb-4">
+          <div className="bg-[var(--color-error)]/10 text-[var(--color-error)] px-4 py-2 rounded-[var(--radius-md)] text-sm mb-4">
             {error}
           </div>
         )}
@@ -75,7 +75,7 @@ export function RegisterPage() {
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="+1 234 567 8900"
+            placeholder="+44 7700 900123"
           />
           <Input
             label="Password"
@@ -98,9 +98,9 @@ export function RegisterPage() {
           </Button>
         </form>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
           Already have an account?{' '}
-          <Link to="/login" className="text-[--color-primary] font-medium hover:underline">
+          <Link to="/login" className="text-[var(--color-primary)] font-medium hover:underline">
             Sign In
           </Link>
         </p>

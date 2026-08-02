@@ -8,22 +8,13 @@ import type { Request, Response, NextFunction } from "express";
 const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
-  };
-}
-
-function asyncHandlerPromise(
-  fn: (req: Request, res: Response) => Promise<void>,
-) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    fn(req, res).catch(next);
   };
 }
 
@@ -37,7 +28,7 @@ router.post(
   "/create-payment-intent",
   authenticate,
   validate(paymentIntentSchema),
-  asyncHandlerPromise(async (req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as { orderId: number; amount: number };
     const result = await stripeService.createPaymentIntent({
       orderId: body.orderId,
@@ -47,17 +38,20 @@ router.post(
   }),
 );
 
-// Stripe webhook (raw body parser needed)
-router.post(
-  "/webhook",
+// Stripe webhook (raw body parser needed).
+// Mounted SEPARATELY in app.ts BEFORE express.json() — raw() must receive the
+// unparsed body for signature verification. Served at /api/stripe/webhook.
+const webhookRouter = Router();
+
+webhookRouter.post(
+  "/",
   raw({ type: "application/json" }),
-  // no-excuse-ok: catch — webhook handler boundary
-  asyncHandlerPromise(async (req, res) => {
+  asyncHandler(async (req, res) => {
     const signature = req.headers["stripe-signature"] as string;
     const payload = req.body as Buffer;
 
     try {
-      const result = stripeService.handleWebhook(
+      await stripeService.handleWebhook(
         payload.toString(),
         signature,
       );
@@ -70,4 +64,7 @@ router.post(
   }),
 );
 
-export { router as stripeRoutes };
+export {
+  router as stripeRoutes,
+  webhookRouter as stripeWebhookRoutes,
+};

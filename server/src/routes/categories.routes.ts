@@ -2,22 +2,20 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../middleware/auth.js";
 import { requireRole } from "../middleware/role-guard.js";
-import { enforceBusinessScope } from "../middleware/business-scope.js";
 import { validate } from "../middleware/validate.js";
 import { auditLog } from "../middleware/audit-log.js";
 import * as categoryService from "../services/category.service.js";
 import type { Request, Response, NextFunction } from "express";
 
-const router = Router({ mergeParams: true });
+const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -45,18 +43,11 @@ const reorderSchema = z.object({
   ),
 });
 
-function getBusinessId(req: Request): number {
-  const bId = req.params["businessId"];
-  if (bId === undefined) throw new Error("businessId param required");
-  return parseInt(bId, 10);
-}
-
 // Public: list categories
 router.get(
   "/",
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const categories = categoryService.listCategories(businessId);
+  asyncHandler(async (req, res) => {
+    const categories = await categoryService.listCategories();
     res.json({ success: true, data: categories });
   }),
 );
@@ -66,19 +57,19 @@ router.post(
   "/",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(createCategorySchema),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const category = categoryService.createCategory({
-      business_id: businessId,
+  asyncHandler(async (req, res) => {
+    const category = await categoryService.createCategory({
       ...(req.body as Record<string, unknown>),
-    } as { business_id: number; name: string });
-    auditLog(req, {
-      action: "category.create",
-      entityType: "category",
-      entityId: (category as Record<string, unknown>)["id"] as number,
-    });
+    } as { name: string });
+    await auditLog(
+      req.user?.userId ?? null,
+      "category.create",
+      "category",
+      (category as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
     res.status(201).json({ success: true, data: category });
   }),
 );
@@ -88,19 +79,21 @@ router.put(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(updateCategorySchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const categoryId = parseInt(req.params["id"] ?? "0", 10);
-    const category = categoryService.updateCategory(
+    const category = await categoryService.updateCategory(
       categoryId,
       req.body as Record<string, unknown>,
     );
-    auditLog(req, {
-      action: "category.update",
-      entityType: "category",
-      entityId: categoryId,
-    });
+    await auditLog(
+      req.user?.userId ?? null,
+      "category.update",
+      "category",
+      categoryId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, data: category });
   }),
 );
@@ -110,15 +103,17 @@ router.delete(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const categoryId = parseInt(req.params["id"] ?? "0", 10);
-    categoryService.deleteCategory(categoryId);
-    auditLog(req, {
-      action: "category.delete",
-      entityType: "category",
-      entityId: categoryId,
-    });
+    await categoryService.deleteCategory(categoryId);
+    await auditLog(
+      req.user?.userId ?? null,
+      "category.delete",
+      "category",
+      categoryId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, message: "Category deactivated" });
   }),
 );
@@ -128,13 +123,12 @@ router.patch(
   "/reorder",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(reorderSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as {
       items: readonly { readonly id: number; readonly sort_order: number }[];
     };
-    categoryService.reorderCategories(body.items);
+    await categoryService.reorderCategories(body.items);
     res.json({ success: true, message: "Categories reordered" });
   }),
 );

@@ -48,11 +48,10 @@ export const router = createBrowserRouter([
     element: <CustomerLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: ':businessSlug', element: <HomePage /> },
-      { path: ':businessSlug/menu', element: <MenuPage /> },
-      { path: ':businessSlug/product/:id', element: <ProductPage /> },
+      { path: 'menu', element: <MenuPage /> },
+      { path: 'product/:id', element: <ProductPage /> },
       {
-        path: ':businessSlug/cart',
+        path: 'cart',
         element: (
           <ProtectedRoute>
             <CartPage />
@@ -60,16 +59,16 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: ':businessSlug/checkout',
+        path: 'checkout',
         element: (
           <ProtectedRoute>
             <CheckoutPage />
           </ProtectedRoute>
         ),
       },
-      { path: ':businessSlug/order/:id', element: <OrderTrackingPage /> },
+      { path: 'order/:id', element: <OrderTrackingPage /> },
       {
-        path: ':businessSlug/orders',
+        path: 'orders',
         element: (
           <ProtectedRoute>
             <OrderHistoryPage />

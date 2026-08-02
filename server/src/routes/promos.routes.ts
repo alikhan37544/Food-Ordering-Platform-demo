@@ -2,22 +2,20 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../middleware/auth.js";
 import { requireRole } from "../middleware/role-guard.js";
-import { enforceBusinessScope } from "../middleware/business-scope.js";
 import { validate } from "../middleware/validate.js";
 import { auditLog } from "../middleware/audit-log.js";
 import * as promoService from "../services/promo.service.js";
 import type { Request, Response, NextFunction } from "express";
 
-const router = Router({ mergeParams: true });
+const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -51,21 +49,13 @@ const validatePromoSchema = z.object({
   userId: z.number().int().positive().optional(),
 });
 
-function getBusinessId(req: Request): number {
-  const bId = req.params["businessId"];
-  if (bId === undefined) throw new Error("businessId param required");
-  return parseInt(bId, 10);
-}
-
 // List promos
 router.get(
   "/",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const promos = promoService.listPromos(businessId);
+  asyncHandler(async (req, res) => {
+    const promos = await promoService.listPromos();
     res.json({ success: true, data: promos });
   }),
 );
@@ -75,19 +65,19 @@ router.post(
   "/",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(createPromoSchema),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const promo = promoService.createPromo({
-      business_id: businessId,
+  asyncHandler(async (req, res) => {
+    const promo = await promoService.createPromo({
       ...(req.body as Record<string, unknown>),
-    } as { business_id: number; code: string; discount_type: "percentage" | "fixed"; discount_value: number });
-    auditLog(req, {
-      action: "promo.create",
-      entityType: "promo_code",
-      entityId: (promo as Record<string, unknown>)["id"] as number,
-    });
+    } as { code: string; discount_type: "percentage" | "fixed"; discount_value: number });
+    await auditLog(
+      req.user?.userId ?? null,
+      "promo.create",
+      "promo_code",
+      (promo as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
     res.status(201).json({ success: true, data: promo });
   }),
 );
@@ -97,19 +87,21 @@ router.put(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(updatePromoSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const promoId = parseInt(req.params["id"] ?? "0", 10);
-    const promo = promoService.updatePromo(
+    const promo = await promoService.updatePromo(
       promoId,
       req.body as Record<string, unknown>,
     );
-    auditLog(req, {
-      action: "promo.update",
-      entityType: "promo_code",
-      entityId: promoId,
-    });
+    await auditLog(
+      req.user?.userId ?? null,
+      "promo.update",
+      "promo_code",
+      promoId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, data: promo });
   }),
 );
@@ -119,15 +111,17 @@ router.delete(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const promoId = parseInt(req.params["id"] ?? "0", 10);
-    promoService.deletePromo(promoId);
-    auditLog(req, {
-      action: "promo.delete",
-      entityType: "promo_code",
-      entityId: promoId,
-    });
+    await promoService.deletePromo(promoId);
+    await auditLog(
+      req.user?.userId ?? null,
+      "promo.delete",
+      "promo_code",
+      promoId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, message: "Promo deactivated" });
   }),
 );
@@ -136,17 +130,15 @@ router.delete(
 router.post(
   "/validate",
   validate(validatePromoSchema),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const body = req.body as {
       code: string;
       subtotal: number;
       userId?: number;
     };
-    const result = promoService.validatePromo({
+    const result = await promoService.validatePromo({
       code: body.code,
       subtotal: body.subtotal,
-      businessId,
       userId: body.userId,
     });
     res.json({ success: true, data: result });
@@ -156,10 +148,9 @@ router.post(
 // Get promo by code (public)
 router.get(
   "/:code",
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const code = req.params["code"] ?? "";
-    const promo = promoService.getPromoByCode(code, businessId);
+    const promo = await promoService.getPromoByCode(code);
     res.json({ success: true, data: promo });
   }),
 );

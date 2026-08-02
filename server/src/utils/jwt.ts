@@ -6,7 +6,6 @@ import type { UserRole } from "@food-ordering/shared";
 export interface JwtPayload {
   readonly userId: number;
   readonly role: UserRole;
-  readonly businessId: number | null;
 }
 
 export interface RefreshPayload {

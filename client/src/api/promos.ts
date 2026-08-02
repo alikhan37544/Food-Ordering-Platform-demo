@@ -3,32 +3,33 @@ import type { ApiResponse, PromoCode } from '../types';
 
 export interface ValidatePromoData {
   code: string;
-  order_total: number;
+  subtotal: number;
+  userId?: number;
 }
 
-export function list(businessId: number) {
-  return get<ApiResponse<PromoCode[]>>(`/businesses/${businessId}/promos`);
+export function list() {
+  return get<ApiResponse<PromoCode[]>>('/promos');
 }
 
-export function create(businessId: number, data: Partial<PromoCode>) {
-  return post<ApiResponse<PromoCode>>(`/businesses/${businessId}/promos`, data);
+export function create(data: Partial<PromoCode>) {
+  return post<ApiResponse<PromoCode>>('/promos', data);
 }
 
-export function update(businessId: number, id: number, data: Partial<PromoCode>) {
-  return put<ApiResponse<PromoCode>>(`/businesses/${businessId}/promos/${id}`, data);
+export function update(id: number, data: Partial<PromoCode>) {
+  return put<ApiResponse<PromoCode>>(`/promos/${id}`, data);
 }
 
-export function remove(businessId: number, id: number) {
-  return del<ApiResponse<null>>(`/businesses/${businessId}/promos/${id}`);
+export function remove(id: number) {
+  return del<ApiResponse<null>>(`/promos/${id}`);
 }
 
-export function validate(businessId: number, data: ValidatePromoData) {
-  return post<ApiResponse<PromoCode & { discount_amount: number }>>(
-    `/businesses/${businessId}/promos/validate`,
+export function validate(data: ValidatePromoData) {
+  return post<ApiResponse<{ valid: boolean; discount: number; discountType: string; message: string }>>(
+    '/promos/validate',
     data
   );
 }
 
-export function getByCode(businessId: number, code: string) {
-  return get<ApiResponse<PromoCode>>(`/businesses/${businessId}/promos/code/${code}`);
+export function getByCode(code: string) {
+  return get<ApiResponse<PromoCode>>(`/promos/${code}`);
 }

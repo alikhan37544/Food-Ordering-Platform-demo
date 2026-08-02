@@ -10,7 +10,7 @@ interface VariantSelectorProps {
 export function VariantSelector({ variants, selectedId, onChange }: VariantSelectorProps) {
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-gray-700">Select Variant</label>
+      <label className="block text-sm font-medium text-[var(--color-text-primary)]">Select Variant</label>
       <div className="flex flex-wrap gap-2">
         {variants.map((v) => (
           <button
@@ -18,13 +18,13 @@ export function VariantSelector({ variants, selectedId, onChange }: VariantSelec
             onClick={() => onChange(v)}
             className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
               selectedId === v.id
-                ? 'border-[--color-primary] bg-[--color-primary] text-white'
-                : 'border-gray-200 bg-white text-gray-700 hover:border-gray-300'
+                ? 'border-[var(--color-primary)] bg-[var(--color-primary)] text-white'
+                : 'border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-primary)] hover:border-[var(--color-border-hover)]'
             }`}
           >
             {v.name}
-            <span className={`ml-1 text-xs ${selectedId === v.id ? 'text-white/70' : 'text-gray-400'}`}>
-              +${v.price.toFixed(2)}
+            <span className={`ml-1 text-xs ${selectedId === v.id ? 'text-white/70' : 'text-[var(--color-text-muted)]'}`}>
+              +£{Number(v.price).toFixed(2)}
             </span>
           </button>
         ))}

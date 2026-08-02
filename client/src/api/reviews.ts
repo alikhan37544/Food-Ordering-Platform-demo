@@ -11,19 +11,19 @@ export interface CreateReviewData {
   comment?: string;
 }
 
-export function list(businessId: number, params?: ReviewListParams) {
+export function list(params?: ReviewListParams) {
   return get<ApiResponse<Review[]>>(
-    `/businesses/${businessId}/reviews`,
+    '/reviews',
     params as Record<string, unknown>
   );
 }
 
 export function create(orderId: number, data: CreateReviewData) {
-  return post<ApiResponse<Review>>(`/orders/${orderId}/reviews`, data);
+  return post<ApiResponse<Review>>(`/reviews/${orderId}/review`, data);
 }
 
-export function getStats(businessId: number) {
+export function getStats() {
   return get<ApiResponse<{ average_rating: number; total_reviews: number; distribution: Record<number, number> }>>(
-    `/businesses/${businessId}/reviews/stats`
+    '/reviews/stats'
   );
 }

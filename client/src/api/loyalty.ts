@@ -1,14 +1,13 @@
 import { get, post } from './client';
-import type { ApiResponse, LoyaltyTransaction } from '../types';
+import type { ApiResponse } from '../types';
 
 export function getBalance() {
   return get<ApiResponse<{ points: number; pending_points: number }>>('/loyalty/balance');
 }
 
-export function redeem(points: number, businessId: number) {
+export function redeem(points: number) {
   return post<ApiResponse<{ redeemed: number; remaining: number }>>('/loyalty/redeem', {
     points,
-    business_id: businessId,
   });
 }
 

@@ -48,7 +48,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-gray-600">{message}</p>
+      <p className="text-[var(--color-text-secondary)]">{message}</p>
     </Modal>
   );
 }

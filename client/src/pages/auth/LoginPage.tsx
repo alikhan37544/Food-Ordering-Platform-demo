@@ -20,7 +20,7 @@ export function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      await login({ email, password });
+      await login(email, password, returnUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');
     } finally {
@@ -41,16 +41,16 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--color-surface)] px-4">
       <Card className="w-full max-w-md" padding="lg">
         <div className="text-center mb-6">
-          <span className="text-4xl">🍕</span>
-          <h1 className="text-2xl font-bold text-gray-900 mt-2">Welcome Back</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in to your account</p>
+          <span className="text-4xl">🍔</span>
+          <h1 className="text-2xl font-bold text-[var(--color-text-primary)] mt-2">Welcome Back</h1>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-1">Sign in to your account</p>
         </div>
 
         {error && (
-          <div className="bg-red-50 text-red-700 px-4 py-2 rounded-lg text-sm mb-4">
+          <div className="bg-[var(--color-error)]/10 text-[var(--color-error)] px-4 py-2 rounded-[var(--radius-md)] text-sm mb-4">
             {error}
           </div>
         )}
@@ -80,10 +80,10 @@ export function LoginPage() {
         <div className="mt-4 space-y-3">
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200" />
+              <div className="w-full border-t border-[var(--color-border)]" />
             </div>
             <div className="relative flex justify-center text-xs">
-              <span className="bg-white px-2 text-gray-500">or</span>
+              <span className="bg-[var(--color-surface-raised)] px-2 text-[var(--color-text-secondary)]">or</span>
             </div>
           </div>
 
@@ -100,9 +100,9 @@ export function LoginPage() {
           </Button>
         </div>
 
-        <p className="text-center text-sm text-gray-500 mt-6">
+        <p className="text-center text-sm text-[var(--color-text-secondary)] mt-6">
           Don't have an account?{' '}
-          <Link to="/register" className="text-[--color-primary] font-medium hover:underline">
+          <Link to="/register" className="text-[var(--color-primary)] font-medium hover:underline">
             Register
           </Link>
         </p>

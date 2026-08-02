@@ -10,13 +10,12 @@ import type { Request, Response, NextFunction } from "express";
 const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -30,7 +29,6 @@ const updateProfileSchema = z.object({
 
 const roleUpdateSchema = z.object({
   role: z.enum(["customer", "merchant", "superadmin"]),
-  businessId: z.number().int().positive().optional(),
 });
 
 const searchQuerySchema = z.object({
@@ -41,12 +39,12 @@ const searchQuerySchema = z.object({
 router.get(
   "/profile",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) {
       res.status(401).json({ success: false, error: "UNAUTHORIZED" });
       return;
     }
-    const profile = userService.getUserProfile(req.user.userId);
+    const profile = await userService.getUserProfile(req.user.userId);
     res.json({ success: true, data: profile });
   }),
 );
@@ -56,45 +54,16 @@ router.put(
   "/profile",
   authenticate,
   validate(updateProfileSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) {
       res.status(401).json({ success: false, error: "UNAUTHORIZED" });
       return;
     }
-    const profile = userService.updateUserProfile(
+    const profile = await userService.updateUserProfile(
       req.user.userId,
       req.body as Record<string, unknown>,
     );
     res.json({ success: true, data: profile });
-  }),
-);
-
-// List business users (merchant scoped)
-router.get(
-  "/:businessId/users",
-  authenticate,
-  requireRole("merchant", "superadmin"),
-  validate(searchQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    if (req.user === undefined) return;
-    const businessId = parseInt(req.params["businessId"] ?? "0", 10);
-
-    // Merchant can only see own business
-    if (
-      req.user.role === "merchant" &&
-      req.user.businessId !== businessId
-    ) {
-      res.status(403).json({
-        success: false,
-        error: "FORBIDDEN",
-        message: "You can only view your own business users",
-      });
-      return;
-    }
-
-    const search = (req.query as Record<string, string>)["search"];
-    const users = userService.listBusinessUsers(businessId, search);
-    res.json({ success: true, data: users });
   }),
 );
 
@@ -104,23 +73,23 @@ router.put(
   authenticate,
   requireRole("superadmin"),
   validate(roleUpdateSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const userId = parseInt(req.params["id"] ?? "0", 10);
     const body = req.body as {
       role: "customer" | "merchant" | "superadmin";
-      businessId?: number;
     };
-    const user = userService.changeUserRole(
+    const user = await userService.changeUserRole(
       userId,
       body.role,
-      body.businessId,
     );
-    auditLog(req, {
-      action: "user.role_change",
-      entityType: "user",
-      entityId: userId,
-      details: JSON.stringify({ newRole: body.role }),
-    });
+    await auditLog(
+      req.user?.userId ?? null,
+      "user.role_change",
+      "user",
+      userId,
+      { newRole: body.role },
+      req.ip,
+    );
     res.json({ success: true, data: user });
   }),
 );
@@ -130,15 +99,31 @@ router.put(
   "/admin/users/:id/suspend",
   authenticate,
   requireRole("superadmin"),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const userId = parseInt(req.params["id"] ?? "0", 10);
-    const user = userService.toggleUserSuspension(userId);
-    auditLog(req, {
-      action: "user.suspend_toggle",
-      entityType: "user",
-      entityId: userId,
-    });
+    const user = await userService.toggleUserSuspension(userId);
+    await auditLog(
+      req.user?.userId ?? null,
+      "user.suspend_toggle",
+      "user",
+      userId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, data: user });
+  }),
+);
+
+// List all users (admin)
+router.get(
+  "/admin/users",
+  authenticate,
+  requireRole("superadmin"),
+  validate(searchQuerySchema, "query"),
+  asyncHandler(async (req, res) => {
+    const search = (req.query as Record<string, string>)["search"];
+    const users = await userService.listAllUsers(search);
+    res.json({ success: true, data: users });
   }),
 );
 

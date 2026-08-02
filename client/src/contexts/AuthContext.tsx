@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import type { User, UserRole } from '../types';
 import * as authApi from '../api/auth';
-import type { LoginData, RegisterData } from '../api/auth';
+import type { RegisterData } from '../api/auth';
 
 interface AuthState {
   user: User | null;
@@ -9,11 +9,10 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   role: UserRole | null;
-  businessId: number | null;
 }
 
 export interface AuthContextValue extends AuthState {
-  login: (data: LoginData) => Promise<void>;
+  login: (email: string, password: string, returnUrl?: string) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => void;
   loginAsGuest: () => Promise<void>;
@@ -31,7 +30,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isAuthenticated: false,
     isLoading: true,
     role: null,
-    businessId: null,
   });
 
   const setAuth = useCallback((user: User, token: string) => {
@@ -42,7 +40,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: true,
       isLoading: false,
       role: user.role,
-      businessId: user.business_id,
     });
   }, []);
 
@@ -55,7 +52,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: false,
       isLoading: false,
       role: null,
-      businessId: null,
     });
   }, []);
 
@@ -81,18 +77,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [setAuth, clearAuth]);
 
   const login = useCallback(
-    async (data: LoginData) => {
-      const res = await authApi.login(data);
+    async (email: string, password: string, returnUrl?: string) => {
+      const res = await authApi.login({ email, password });
       if (res.success && res.data) {
         setAuth(res.data.user, res.data.token);
-        // Redirect based on role
-        const role = res.data.user.role;
-        if (role === 'superadmin') {
-          window.location.href = '/admin/dashboard';
-        } else if (role === 'merchant') {
-          window.location.href = '/merchant/dashboard';
+        if (returnUrl) {
+          window.location.href = returnUrl;
         } else {
-          window.location.href = '/';
+          // Default redirect by role
+          const role = res.data.user.role;
+          if (role === 'superadmin') {
+            window.location.href = '/admin/dashboard';
+          } else if (role === 'merchant') {
+            window.location.href = '/merchant/dashboard';
+          } else {
+            window.location.href = '/';
+          }
         }
       } else {
         throw new Error(res.error || 'Login failed');
@@ -122,7 +122,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loginAsGuest = useCallback(async () => {
     const res = await authApi.loginAsGuest();
     if (res.success && res.data) {
-      setAuth(res.data.user, res.data.token);
+      setAuth({
+        id: 0,
+        email: '',
+        name: 'Guest',
+        phone: null,
+        role: 'customer',
+        loyalty_points: 0,
+        marketing_opt_in: false,
+        birthday: null,
+        referral_code: null,
+        referred_by: null,
+        is_active: true,
+        created_at: '',
+        password_hash: '',
+      } as User, res.data.token);
       window.location.href = '/';
     } else {
       throw new Error(res.error || 'Guest login failed');

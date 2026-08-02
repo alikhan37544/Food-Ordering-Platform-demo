@@ -1,276 +1,116 @@
 import { getDb } from "../db/connection.js";
-import { NotFoundError } from "../utils/AppError.js";
 
-export function getDashboardStats(): Record<string, unknown> {
+export async function getDashboardStats(): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const totalBusinesses = (
-    db
-      .prepare("SELECT COUNT(*) as count FROM businesses WHERE is_active = 1")
-      .get() as { count: number }
-  ).count;
+  const [totalOrders] = await db`
+    SELECT COUNT(*) as count FROM orders
+  ` as Array<{ count: string }>;
 
-  const totalOrders = (
-    db
-      .prepare("SELECT COUNT(*) as count FROM orders")
-      .get() as { count: number }
-  ).count;
+  const [totalRevenue] = await db`
+    SELECT COALESCE(SUM(total), 0) as total FROM orders WHERE status IN ('completed', 'delivered')
+  ` as Array<{ total: number }>;
 
-  const totalRevenue = (
-    db
-      .prepare(
-        "SELECT COALESCE(SUM(total), 0) as total FROM orders WHERE status IN ('completed', 'delivered')",
-      )
-      .get() as { total: number }
-  ).total;
+  const [activeUsers] = await db`
+    SELECT COUNT(*) as count FROM users WHERE is_active = TRUE
+  ` as Array<{ count: string }>;
 
-  const activeUsers = (
-    db
-      .prepare("SELECT COUNT(*) as count FROM users WHERE is_active = 1")
-      .get() as { count: number }
-  ).count;
+  const [ordersToday] = await db`
+    SELECT COUNT(*) as count FROM orders WHERE DATE(created_at) = CURRENT_DATE
+  ` as Array<{ count: string }>;
 
-  const ordersToday = (
-    db
-      .prepare(
-        "SELECT COUNT(*) as count FROM orders WHERE date(created_at) = date('now')",
-      )
-      .get() as { count: number }
-  ).count;
+  const [usersToday] = await db`
+    SELECT COUNT(*) as count FROM users WHERE DATE(created_at) = CURRENT_DATE
+  ` as Array<{ count: string }>;
 
-  const usersToday = (
-    db
-      .prepare(
-        "SELECT COUNT(*) as count FROM users WHERE date(created_at) = date('now')",
-      )
-      .get() as { count: number }
-  ).count;
-
-  const revenueToday = (
-    db
-      .prepare(
-        `SELECT COALESCE(SUM(total), 0) as total FROM orders
-         WHERE status IN ('completed', 'delivered') AND date(created_at) = date('now')`,
-      )
-      .get() as { total: number }
-  ).total;
+  const [revenueToday] = await db`
+    SELECT COALESCE(SUM(total), 0) as total FROM orders
+    WHERE status IN ('completed', 'delivered') AND DATE(created_at) = CURRENT_DATE
+  ` as Array<{ total: number }>;
 
   return {
-    totalBusinesses,
-    totalOrders,
+    totalOrders: parseInt(totalOrders.count, 10),
     totalRevenue,
-    activeUsers,
-    ordersToday,
-    usersToday,
+    activeUsers: parseInt(activeUsers.count, 10),
+    ordersToday: parseInt(ordersToday.count, 10),
+    usersToday: parseInt(usersToday.count, 10),
     revenueToday,
   };
 }
 
-export function listAllBusinesses(): readonly Record<string, unknown>[] {
-  const db = getDb();
-  return db
-    .prepare(
-      `SELECT b.*,
-              (SELECT COUNT(*) FROM orders WHERE business_id = b.id) as order_count,
-              (SELECT COALESCE(SUM(total), 0) FROM orders WHERE business_id = b.id AND status IN ('completed','delivered')) as total_revenue
-       FROM businesses b
-       ORDER BY b.created_at DESC`,
-    )
-    .all() as readonly Record<string, unknown>[];
-}
-
-export function getBusinessDetail(
-  businessId: number,
-): Record<string, unknown> {
-  const db = getDb();
-  const business = db
-    .prepare("SELECT * FROM businesses WHERE id = ?")
-    .get(businessId) as Record<string, unknown> | undefined;
-
-  if (business === undefined) {
-    throw new NotFoundError("Business not found");
-  }
-
-  const stats = db
-    .prepare(
-      `SELECT
-         COUNT(*) as total_orders,
-         COALESCE(SUM(total), 0) as total_revenue,
-         COUNT(DISTINCT user_id) as total_customers
-       FROM orders
-       WHERE business_id = ? AND status IN ('completed','delivered')`,
-    )
-    .get(businessId) as Record<string, unknown>;
-
-  return { ...business, stats };
-}
-
-export function updateWhiteLabel(
-  businessId: number,
-  params: {
-    readonly logo_url?: string;
-    readonly primary_color?: string;
-    readonly secondary_color?: string;
-    readonly email?: string;
-  },
-): Record<string, unknown> {
+export async function getPlatformAnalytics(): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare("SELECT * FROM businesses WHERE id = ?")
-    .get(businessId);
-  if (existing === undefined) {
-    throw new NotFoundError("Business not found");
-  }
+  const ordersOverTime = await db`
+    SELECT DATE(created_at) as date, COUNT(*) as count, COALESCE(SUM(total), 0) as revenue
+    FROM orders
+    WHERE status IN ('completed', 'delivered')
+    GROUP BY DATE(created_at)
+    ORDER BY date
+    LIMIT 90
+  `;
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  const revenueOverTime = await db`
+    SELECT DATE(created_at) as date, COALESCE(SUM(total), 0) as revenue
+    FROM orders
+    WHERE status IN ('completed', 'delivered')
+    GROUP BY DATE(created_at)
+    ORDER BY date
+    LIMIT 90
+  `;
 
-  if (params.logo_url !== undefined) {
-    fields.push("logo_url = ?");
-    values.push(params.logo_url);
-  }
-  if (params.primary_color !== undefined) {
-    fields.push("primary_color = ?");
-    values.push(params.primary_color);
-  }
-  if (params.secondary_color !== undefined) {
-    fields.push("secondary_color = ?");
-    values.push(params.secondary_color);
-  }
-  if (params.email !== undefined) {
-    fields.push("email = ?");
-    values.push(params.email);
-  }
-
-  if (fields.length > 0) {
-    values.push(businessId);
-    db.prepare(
-      `UPDATE businesses SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
-  }
-
-  return db
-    .prepare("SELECT * FROM businesses WHERE id = ?")
-    .get(businessId) as Record<string, unknown>;
+  return { ordersOverTime, revenueOverTime };
 }
 
-export function suspendBusiness(businessId: number): void {
-  const db = getDb();
-  const result = db
-    .prepare("UPDATE businesses SET is_active = 0 WHERE id = ?")
-    .run(businessId);
-
-  if (result.changes === 0) {
-    throw new NotFoundError("Business not found");
-  }
-}
-
-export function reactivateBusiness(businessId: number): void {
-  const db = getDb();
-  const result = db
-    .prepare("UPDATE businesses SET is_active = 1 WHERE id = ?")
-    .run(businessId);
-
-  if (result.changes === 0) {
-    throw new NotFoundError("Business not found");
-  }
-}
-
-export function getPlatformAnalytics(): Record<string, unknown> {
-  const db = getDb();
-
-  const ordersOverTime = db
-    .prepare(
-      `SELECT date(created_at) as date, COUNT(*) as count, COALESCE(SUM(total), 0) as revenue
-       FROM orders
-       WHERE status IN ('completed','delivered')
-       GROUP BY date(created_at)
-       ORDER BY date
-       LIMIT 90`,
-    )
-    .all();
-
-  const revenueOverTime = db
-    .prepare(
-      `SELECT date(created_at) as date, COALESCE(SUM(total), 0) as revenue
-       FROM orders
-       WHERE status IN ('completed','delivered')
-       GROUP BY date(created_at)
-       ORDER BY date
-       LIMIT 90`,
-    )
-    .all();
-
-  const businessGrowth = db
-    .prepare(
-      `SELECT date(created_at) as date, COUNT(*) as count
-       FROM businesses
-       GROUP BY date(created_at)
-       ORDER BY date
-       LIMIT 90`,
-    )
-    .all();
-
-  return { ordersOverTime, revenueOverTime, businessGrowth };
-}
-
-export function listAuditLogs(params: {
+export async function listAuditLogs(params: {
   readonly userId?: number;
-  readonly businessId?: number;
   readonly action?: string;
   readonly from?: string;
   readonly to?: string;
   readonly page?: number;
   readonly limit?: number;
-}): { readonly logs: readonly Record<string, unknown>[]; readonly total: number } {
+}): Promise<{ readonly logs: readonly Record<string, unknown>[]; readonly total: number }> {
   const db = getDb();
   const page = params.page ?? 1;
   const limit = params.limit ?? 50;
   const offset = (page - 1) * limit;
 
-  let where = "WHERE 1=1";
-  const queryParams: unknown[] = [];
+  // Build dynamic WHERE clause using progressive template
+  let whereClause = db`WHERE 1=1`;
+  let countClause = db`WHERE 1=1`;
+  const conditions: Array<ReturnType<typeof db>> = [];
 
   if (params.userId !== undefined) {
-    where += " AND a.user_id = ?";
-    queryParams.push(params.userId);
-  }
-  if (params.businessId !== undefined) {
-    where += " AND a.business_id = ?";
-    queryParams.push(params.businessId);
+    conditions.push(db`AND a.user_id = ${params.userId}`);
   }
   if (params.action !== undefined) {
-    where += " AND a.action = ?";
-    queryParams.push(params.action);
+    conditions.push(db`AND a.action = ${params.action}`);
   }
   if (params.from !== undefined) {
-    where += " AND a.created_at >= ?";
-    queryParams.push(params.from);
+    conditions.push(db`AND a.created_at >= ${params.from}`);
   }
   if (params.to !== undefined) {
-    where += " AND a.created_at <= ?";
-    queryParams.push(params.to);
+    conditions.push(db`AND a.created_at <= ${params.to}`);
   }
 
-  const total = (
-    db
-      .prepare(
-        `SELECT COUNT(*) as count FROM audit_logs a ${where}`,
-      )
-      .get(...queryParams) as { count: number }
-  ).count;
+  for (const cond of conditions) {
+    whereClause = db`${whereClause} ${cond}`;
+    countClause = db`${countClause} ${cond}`;
+  }
 
-  const logs = db
-    .prepare(
-      `SELECT a.*, u.name AS user_name
-       FROM audit_logs a
-       LEFT JOIN users u ON a.user_id = u.id
-       ${where}
-       ORDER BY a.created_at DESC
-       LIMIT ? OFFSET ?`,
-    )
-    .all(...queryParams, limit, offset) as readonly Record<string, unknown>[];
+  const [totalRow] = await db`
+    SELECT COUNT(*) as count FROM audit_logs a ${countClause}
+  ` as Array<{ count: string }>;
+  const total = parseInt(totalRow.count, 10);
+
+  const logs = await db`
+    SELECT a.*, u.name AS user_name
+    FROM audit_logs a
+    LEFT JOIN users u ON a.user_id = u.id
+    ${whereClause}
+    ORDER BY a.created_at DESC
+    LIMIT ${limit} OFFSET ${offset}
+  ` as readonly Record<string, unknown>[];
 
   return { logs, total };
 }

@@ -28,8 +28,8 @@ export function ExtrasSelector({ extras, selectedIds, onChange }: ExtrasSelector
     <div className="space-y-4">
       {required.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Required Extras <span className="text-red-500">*</span>
+          <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-2">
+            Required Extras <span className="text-[var(--color-error)]">*</span>
           </label>
           <div className="space-y-2">
             {required.map((e) => (
@@ -37,8 +37,8 @@ export function ExtrasSelector({ extras, selectedIds, onChange }: ExtrasSelector
                 key={e.id}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg border cursor-pointer transition-colors ${
                   selectedIds.includes(e.id)
-                    ? 'border-[--color-primary] bg-[--color-primary]/5'
-                    : 'border-gray-200 hover:border-gray-300'
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5'
+                    : 'border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
                 }`}
               >
                 <input
@@ -46,11 +46,11 @@ export function ExtrasSelector({ extras, selectedIds, onChange }: ExtrasSelector
                   name="required-extra"
                   checked={selectedIds.includes(e.id)}
                   onChange={() => toggleExtra(e.id, true)}
-                  className="text-[--color-primary] focus:ring-[--color-primary]"
+                  className="text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                 />
-                <span className="flex-1 text-sm text-gray-700">{e.name}</span>
-                <span className="text-sm text-[--color-primary] font-medium">
-                  +${e.price.toFixed(2)}
+                <span className="flex-1 text-sm text-[var(--color-text-primary)]">{e.name}</span>
+                <span className="text-sm text-[var(--color-primary)] font-medium">
+                  +£{Number(e.price).toFixed(2)}
                 </span>
               </label>
             ))}
@@ -60,26 +60,26 @@ export function ExtrasSelector({ extras, selectedIds, onChange }: ExtrasSelector
 
       {optional.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">Optional Extras</label>
+          <label className="block text-sm font-medium text-[var(--color-text-primary)] mb-2">Optional Extras</label>
           <div className="space-y-2">
             {optional.map((e) => (
               <label
                 key={e.id}
                 className={`flex items-center gap-3 px-3 py-2 rounded-lg border cursor-pointer transition-colors ${
                   selectedIds.includes(e.id)
-                    ? 'border-[--color-primary] bg-[--color-primary]/5'
-                    : 'border-gray-200 hover:border-gray-300'
+                    ? 'border-[var(--color-primary)] bg-[var(--color-primary)]/5'
+                    : 'border-[var(--color-border)] hover:border-[var(--color-border-hover)]'
                 }`}
               >
                 <input
                   type="checkbox"
                   checked={selectedIds.includes(e.id)}
                   onChange={() => toggleExtra(e.id, false)}
-                  className="rounded text-[--color-primary] focus:ring-[--color-primary]"
+                  className="rounded text-[var(--color-primary)] focus:ring-[var(--color-primary)]"
                 />
-                <span className="flex-1 text-sm text-gray-700">{e.name}</span>
-                <span className="text-sm text-[--color-primary] font-medium">
-                  +${e.price.toFixed(2)}
+                <span className="flex-1 text-sm text-[var(--color-text-primary)]">{e.name}</span>
+                <span className="text-sm text-[var(--color-primary)] font-medium">
+                  +£{Number(e.price).toFixed(2)}
                 </span>
               </label>
             ))}

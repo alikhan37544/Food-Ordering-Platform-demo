@@ -6,16 +6,15 @@ import { auditLog } from "../middleware/audit-log.js";
 import * as reviewService from "../services/review.service.js";
 import type { Request, Response, NextFunction } from "express";
 
-const router = Router({ mergeParams: true });
+const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -36,18 +35,11 @@ const querySchema = z.object({
     .transform((v) => (v !== undefined ? parseInt(v, 10) : 20)),
 });
 
-function getBusinessId(req: Request): number {
-  const bId = req.params["businessId"];
-  if (bId === undefined) throw new Error("businessId param required");
-  return parseInt(bId, 10);
-}
-
 // List reviews (public, paginated)
 router.get(
   "/",
   validate(querySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as { page?: string; limit?: string };
     const page = query.page !== undefined
       ? parseInt(query.page, 10)
@@ -55,7 +47,7 @@ router.get(
     const limit = query.limit !== undefined
       ? parseInt(query.limit, 10)
       : 20;
-    const result = reviewService.listReviews(businessId, page, limit);
+    const result = await reviewService.listReviews(page, limit);
     res.json({
       success: true,
       data: result.reviews,
@@ -72,25 +64,26 @@ router.post(
   "/:orderId/review",
   authenticate,
   validate(createReviewSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const businessId = getBusinessId(req);
     const orderId = parseInt(req.params["orderId"] ?? "0", 10);
     const body = req.body as { rating: number; comment?: string };
 
-    const review = reviewService.createReview({
+    const review = await reviewService.createReview({
       order_id: orderId,
       user_id: req.user.userId,
-      business_id: businessId,
       rating: body.rating,
       comment: body.comment,
     });
 
-    auditLog(req, {
-      action: "review.create",
-      entityType: "review",
-      entityId: (review as Record<string, unknown>)["id"] as number,
-    });
+    await auditLog(
+      req.user.userId,
+      "review.create",
+      "review",
+      (review as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
 
     res.status(201).json({ success: true, data: review });
   }),
@@ -99,9 +92,8 @@ router.post(
 // Review stats
 router.get(
   "/stats",
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const stats = reviewService.getReviewStats(businessId);
+  asyncHandler(async (req, res) => {
+    const stats = await reviewService.getReviewStats();
     res.json({ success: true, data: stats });
   }),
 );

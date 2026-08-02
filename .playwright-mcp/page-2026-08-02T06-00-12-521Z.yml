@@ -1,0 +1,30 @@
+- generic [ref=f8e3]:
+  - navigation [ref=f8e4]:
+    - generic [ref=f8e6]:
+      - link "🍔 Burger Republic" [ref=f8e8] [cursor=pointer]:
+        - /url: /
+        - generic [ref=f8e9]: 🍔
+        - generic [ref=f8e10]: Burger Republic
+      - generic [ref=f8e11]:
+        - link "Menu" [ref=f8e12] [cursor=pointer]:
+          - /url: /menu
+        - link "Cart" [ref=f8e13] [cursor=pointer]:
+          - /url: /cart
+        - button "T Tom Baker" [ref=f8e20] [cursor=pointer]:
+          - generic [ref=f8e21]: T
+          - generic [ref=f8e22]: Tom Baker
+  - main [ref=f8e23]:
+    - generic [ref=f8e26]:
+      - generic [ref=f8e28]:
+        - generic [ref=f8e29]: 🍔
+        - generic [ref=f8e30]:
+          - heading "Burger Republic" [level=1] [ref=f8e31]
+          - generic [ref=f8e32]:
+            - generic [ref=f8e33]: 5km delivery
+            - generic [ref=f8e39]: £3.50 fee
+            - generic [ref=f8e43]: Free over £25.00
+      - link [ref=f8e51] [cursor=pointer]:
+        - /url: /menu
+        - button "View Full Menu" [ref=f8e52]
+  - contentinfo [ref=f8e58]:
+    - generic [ref=f8e59]: © 2026 Food Ordering Platform. All rights reserved.

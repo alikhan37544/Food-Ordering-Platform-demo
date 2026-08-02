@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import type { Product, ProductVariant } from '../../types';
+import { ArrowLeft, Minus, Plus } from 'lucide-react';
+import type { Product, ProductVariant, NutritionInfo } from '../../types';
 import * as productsApi from '../../api/products';
 import { useBusiness } from '../../hooks/useBusiness';
 import { useCart } from '../../hooks/useCart';
@@ -13,7 +14,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { Card } from '../../components/ui/Card';
 
 export function ProductPage() {
-  const { businessSlug, id } = useParams<{ businessSlug: string; id: string }>();
+  const { id } = useParams<{ id: string }>();
   const { business } = useBusiness();
   const { addItem } = useCart();
   const { showToast } = useToast();
@@ -28,7 +29,7 @@ export function ProductPage() {
     if (!business || !id) return;
     setLoading(true);
     productsApi
-      .getById(business.id, Number(id))
+      .getById(Number(id))
       .then((res) => {
         if (res.success && res.data) {
           setProduct(res.data);
@@ -50,7 +51,7 @@ export function ProductPage() {
   }, [product, selectedVariant, selectedExtras, quantity]);
 
   const handleAddToCart = () => {
-    if (!product || !businessSlug) return;
+    if (!product) return;
 
     // Validate required extras
     const requiredExtras = (product.extras ?? []).filter((e) => e.is_required);
@@ -68,7 +69,7 @@ export function ProductPage() {
       unitPrice: selectedVariant?.price ?? product.variants?.[0]?.price ?? 0,
       extras: (product.extras ?? [])
         .filter((e) => selectedExtras.includes(e.id))
-        .map((e) => ({ name: e.name, price: e.price })),
+        .map((e) => ({ id: e.id, name: e.name, price: e.price })),
       quantity,
       specialInstructions: instructions || undefined,
     });
@@ -81,40 +82,42 @@ export function ProductPage() {
   }
 
   if (!product) {
-    return <div className="text-center py-20 text-gray-500">Product not found</div>;
+    return <div className="text-center py-20 text-[var(--color-text-secondary)]">Product not found</div>;
   }
 
-  const allergens: string[] = product.allergens ? JSON.parse(product.allergens) : [];
-  const nutritionalInfo = product.nutritional_info ? JSON.parse(product.nutritional_info) : null;
+  const allergens: string[] = Array.isArray(product.allergens)
+    ? product.allergens
+    : product.allergens ? JSON.parse(product.allergens as string) : [];
+  const nutritionalInfo: NutritionInfo | null = product.nutritional_info;
 
   return (
     <div className="space-y-6">
       <Link
-        to={`/${businessSlug}/menu`}
-        className="inline-flex items-center text-sm text-[--color-primary] hover:underline"
+        to="/menu"
+        className="inline-flex items-center gap-1 text-sm text-[var(--color-primary)] hover:underline"
       >
-        ← Back to Menu
+        <ArrowLeft className="w-4 h-4" /> Back to Menu
       </Link>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Image */}
         <div
-          className="h-64 lg:h-96 rounded-2xl flex items-center justify-center text-6xl"
+          className="h-64 lg:h-96 rounded-[var(--radius-lg)] flex items-center justify-center text-6xl"
           style={{ backgroundColor: 'var(--color-primary)' + '15' }}
         >
           {product.image_url ? (
-            <img src={product.image_url} alt={product.name} className="w-full h-full object-cover rounded-2xl" />
+            <img src={product.image_url} alt={product.name} className="w-full h-full object-cover rounded-[var(--radius-lg)]" />
           ) : (
-            '🍽️'
+            '🍔'
           )}
         </div>
 
         {/* Details */}
         <div className="space-y-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{product.name}</h1>
+            <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">{product.name}</h1>
             {product.description && (
-              <p className="text-gray-600 mt-2">{product.description}</p>
+              <p className="text-[var(--color-text-secondary)] mt-2">{product.description}</p>
             )}
           </div>
 
@@ -147,13 +150,13 @@ export function ProductPage() {
 
           {/* Special instructions */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label className="block text-sm font-medium text-[var(--color-text-secondary)] mb-1">
               Special Instructions
             </label>
             <textarea
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-[--color-primary] focus:outline-none focus:ring-1 focus:ring-[--color-primary]"
+              className="w-full rounded-[var(--radius-md)] border border-[var(--color-border)] px-3 py-2 text-sm focus:border-[var(--color-primary)] focus:outline-none focus:ring-1 focus:ring-[var(--color-primary)]"
               rows={2}
               placeholder="Any special requests..."
             />
@@ -161,45 +164,44 @@ export function ProductPage() {
 
           {/* Quantity */}
           <div className="flex items-center gap-4">
-            <label className="text-sm font-medium text-gray-700">Quantity</label>
-            <div className="flex items-center border border-gray-200 rounded-lg">
+            <label className="text-sm font-medium text-[var(--color-text-secondary)]">Quantity</label>
+            <div className="flex items-center border border-[var(--color-border)] rounded-[var(--radius-md)]">
               <button
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                className="px-3 py-2 text-gray-500 hover:text-gray-700"
+                className="px-3 py-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
               >
-                −
+                <Minus className="w-4 h-4" />
               </button>
               <span className="px-4 py-2 font-medium">{quantity}</span>
               <button
                 onClick={() => setQuantity(Math.min(99, quantity + 1))}
-                className="px-3 py-2 text-gray-500 hover:text-gray-700"
+                className="px-3 py-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
               >
-                +
+                <Plus className="w-4 h-4" />
               </button>
             </div>
           </div>
 
           {/* Nutritional Info */}
           {nutritionalInfo && (
-            <details className="border border-gray-200 rounded-lg">
-              <summary className="px-4 py-2 text-sm font-medium text-gray-700 cursor-pointer hover:bg-gray-50">
+            <details className="border border-[var(--color-border)] rounded-[var(--radius-md)]">
+              <summary className="px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] cursor-pointer hover:bg-[var(--color-surface-alt)]">
                 Nutritional Information
               </summary>
-              <div className="px-4 py-2 border-t border-gray-200 text-sm text-gray-600 space-y-1">
-                {Object.entries(nutritionalInfo as Record<string, string>).map(([k, v]) => (
-                  <div key={k} className="flex justify-between">
-                    <span>{k}</span>
-                    <span className="font-medium">{v}</span>
-                  </div>
-                ))}
+              <div className="px-4 py-2 border-t border-[var(--color-border)] text-sm text-[var(--color-text-secondary)] space-y-1">
+                <div className="flex justify-between"><span>Calories</span><span className="font-medium">{nutritionalInfo.calories} kcal</span></div>
+                <div className="flex justify-between"><span>Protein</span><span className="font-medium">{nutritionalInfo.protein_grams} g</span></div>
+                <div className="flex justify-between"><span>Carbs</span><span className="font-medium">{nutritionalInfo.carbs_grams} g</span></div>
+                <div className="flex justify-between"><span>Fat</span><span className="font-medium">{nutritionalInfo.fat_grams} g</span></div>
+                <div className="flex justify-between"><span>Salt</span><span className="font-medium">{nutritionalInfo.salt_grams} g</span></div>
               </div>
             </details>
           )}
 
           {/* Add to cart */}
           <Card className="flex items-center justify-between">
-            <span className="text-2xl font-bold text-[--color-primary]">
-              ${price.toFixed(2)}
+            <span className="text-2xl font-bold text-[var(--color-primary)]">
+              £{price.toFixed(2)}
             </span>
             <Button variant="primary" size="lg" onClick={handleAddToCart} disabled={!product.is_available}>
               {product.is_available ? 'Add to Cart' : 'Unavailable'}

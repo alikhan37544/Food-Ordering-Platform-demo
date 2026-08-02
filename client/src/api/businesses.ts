@@ -1,26 +1,22 @@
-import { get, post, put, del } from './client';
+import { get, put } from './client';
 import type { ApiResponse, Business } from '../types';
 
-export function list() {
-  return get<ApiResponse<Business[]>>('/businesses');
+export function getBusiness() {
+  return get<ApiResponse<Business>>('/business');
 }
 
 export function getBySlug(slug: string) {
-  return get<ApiResponse<Business>>(`/businesses/${slug}`);
+  return get<ApiResponse<Business>>(`/business/${slug}`);
 }
 
-export function getConfig(slug: string) {
-  return get<ApiResponse<Business>>(`/businesses/${slug}/config`);
+export function getConfig() {
+  return get<ApiResponse<Business>>(`/business/config`);
 }
 
-export function create(data: Partial<Business>) {
-  return post<ApiResponse<Business>>('/businesses', data);
+export function list() {
+  return get<ApiResponse<Business[]>>('/business');
 }
 
-export function update(id: number, data: Partial<Business>) {
-  return put<ApiResponse<Business>>(`/businesses/${id}`, data);
-}
-
-export function remove(id: number) {
-  return del<ApiResponse<null>>(`/businesses/${id}`);
+export function update(data: Partial<Business>) {
+  return put<ApiResponse<Business>>('/business', data);
 }

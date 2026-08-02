@@ -2,7 +2,6 @@ import { getDb } from "../db/connection.js";
 import {
   NotFoundError,
   ValidationError,
-  ForbiddenError,
 } from "../utils/AppError.js";
 import type { Order, OrderItem, OrderStatus, OrderType } from "@food-ordering/shared";
 
@@ -17,7 +16,6 @@ export interface PlaceOrderItem {
 }
 
 interface PlaceOrderParams {
-  readonly business_id: number;
   readonly user_id?: number;
   readonly guest_email?: string;
   readonly guest_name?: string;
@@ -41,53 +39,75 @@ const VALID_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   refunded: [],
 };
 
-export function placeOrder(
-  params: PlaceOrderParams,
-): Record<string, unknown> {
-  const db = getDb();
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SqlClient = any; // postgres.js TransactionSql | Sql
 
-  // Validate business
-  const business = db
-    .prepare("SELECT * FROM businesses WHERE id = ? AND is_active = 1")
-    .get(params.business_id) as Record<string, unknown> | undefined;
-  if (business === undefined) {
-    throw new NotFoundError("Business not found or inactive");
+async function buildOrderView(
+  db: SqlClient,
+  orderId: number,
+): Promise<Record<string, unknown>> {
+  const [order] = (await db`
+    SELECT * FROM orders WHERE id = ${orderId}
+  `) as Array<Record<string, unknown>> | undefined[];
+
+  if (order === undefined) {
+    throw new NotFoundError("Order not found");
   }
 
-  if (
-    params.items.length === 0
-  ) {
+  const items = (await db`
+    SELECT * FROM order_items WHERE order_id = ${orderId}
+  `) as readonly Record<string, unknown>[];
+
+  const itemsWithExtras = [];
+  for (const item of items) {
+    const extras = await db`
+      SELECT * FROM order_item_extras WHERE order_item_id = ${item["id"] as number}
+    `;
+    itemsWithExtras.push({ ...item, extras });
+  }
+
+  return { ...order, items: itemsWithExtras };
+}
+
+async function getOrderById(
+  orderId: number,
+): Promise<Record<string, unknown>> {
+  return buildOrderView(getDb(), orderId);
+}
+
+export async function placeOrder(
+  params: PlaceOrderParams,
+): Promise<Record<string, unknown>> {
+  const db = getDb();
+
+  if (params.items.length === 0) {
     throw new ValidationError("Order must contain at least one item");
   }
 
-  const place = db.transaction(() => {
-    const now = new Date().toISOString();
+  return db.begin(async (tx) => {
     let subtotal = 0;
 
     // Process each item — look up products, variants, extras
     const resolvedItems: Array<{
-      readonly productId: number;
-      readonly variantId: number | null;
-      readonly productName: string;
-      readonly variantName: string | null;
-      readonly quantity: number;
-      readonly unitPrice: number;
-      readonly specialInstructions: string | null;
-      readonly extras: readonly {
-        readonly extraId: number;
-        readonly name: string;
-        readonly price: number;
+      productId: number;
+      variantId: number | null;
+      productName: string;
+      variantName: string | null;
+      quantity: number;
+      unitPrice: number;
+      specialInstructions: string | null;
+      nutritionalInfo: Record<string, unknown> | null;
+      extras: readonly {
+        extraId: number;
+        name: string;
+        price: number;
       }[];
     }> = [];
 
     for (const item of params.items) {
-      const product = db
-        .prepare(
-          "SELECT * FROM products WHERE id = ? AND business_id = ? AND is_available = 1",
-        )
-        .get(item.productId, params.business_id) as
-        | Record<string, unknown>
-        | undefined;
+      const [product] = await tx`
+        SELECT * FROM products WHERE id = ${item.productId} AND is_available = TRUE
+      ` as Array<Record<string, unknown>> | undefined[];
 
       if (product === undefined) {
         throw new NotFoundError(
@@ -99,13 +119,9 @@ export function placeOrder(
       let variantName: string | null = null;
 
       if (item.variantId !== undefined) {
-        const variant = db
-          .prepare(
-            "SELECT * FROM product_variants WHERE id = ? AND product_id = ?",
-          )
-          .get(item.variantId, item.productId) as
-          | Record<string, unknown>
-          | undefined;
+        const [variant] = await tx`
+          SELECT * FROM product_variants WHERE id = ${item.variantId} AND product_id = ${item.productId}
+        ` as Array<Record<string, unknown>> | undefined[];
 
         if (variant === undefined) {
           throw new NotFoundError(
@@ -119,20 +135,16 @@ export function placeOrder(
 
       // Process extras
       const extras: Array<{
-        readonly extraId: number;
-        readonly name: string;
-        readonly price: number;
+        extraId: number;
+        name: string;
+        price: number;
       }> = [];
 
       if (item.extras !== undefined) {
         for (const extra of item.extras) {
-          const extraRow = db
-            .prepare(
-              "SELECT * FROM product_extras WHERE id = ? AND product_id = ?",
-            )
-            .get(extra.extraId, item.productId) as
-            | Record<string, unknown>
-            | undefined;
+          const [extraRow] = await tx`
+            SELECT * FROM product_extras WHERE id = ${extra.extraId} AND product_id = ${item.productId}
+          ` as Array<Record<string, unknown>> | undefined[];
 
           if (extraRow === undefined) {
             throw new NotFoundError(
@@ -160,32 +172,26 @@ export function placeOrder(
         quantity: item.quantity,
         unitPrice,
         specialInstructions: item.specialInstructions ?? null,
+        nutritionalInfo: (product["nutritional_info"] as Record<string, unknown>) ?? null,
         extras,
       });
     }
 
-    // Delivery fee
-    const businessDeliveryFee = business["delivery_fee"] as number;
-    const freeThreshold = business["free_delivery_threshold"] as number;
-    let deliveryFee = 0;
-    if (params.order_type === "delivery") {
-      deliveryFee =
-        subtotal >= freeThreshold ? 0 : businessDeliveryFee;
-    }
+    // Delivery fee — single business, no free_delivery_threshold from DB
+    // Default: free delivery for subtotal >= 25, otherwise 3.50 GBP
+    const deliveryFee = params.order_type === "delivery"
+      ? subtotal >= 25 ? 0 : 3.50
+      : 0;
 
     // Apply promo code
     let discount = 0;
     let promoCode: string | null = params.promo_code ?? null;
 
     if (promoCode !== null && promoCode.length > 0) {
-      const promo = db
-        .prepare(
-          `SELECT * FROM promo_codes
-           WHERE code = ? AND business_id = ? AND is_active = 1`,
-        )
-        .get(promoCode.toUpperCase(), params.business_id) as
-        | Record<string, unknown>
-        | undefined;
+      const [promo] = await tx`
+        SELECT * FROM promo_codes
+        WHERE code = ${promoCode.toUpperCase()} AND is_active = TRUE
+      ` as Array<Record<string, unknown>> | undefined[];
 
       if (promo === undefined) {
         throw new ValidationError("Invalid or expired promo code");
@@ -218,18 +224,16 @@ export function placeOrder(
       const minOrder = promo["min_order_amount"] as number;
       if (subtotal < minOrder) {
         throw new ValidationError(
-          `Minimum order amount of $${minOrder.toFixed(2)} not met`,
+          `Minimum order amount of £${minOrder.toFixed(2)} not met`,
         );
       }
 
       // Check first order only
-      if ((promo["is_first_order_only"] as number) === 1 && params.user_id !== undefined) {
-        const prevOrders = db
-          .prepare(
-            "SELECT COUNT(*) as count FROM orders WHERE user_id = ? AND status != 'cancelled'",
-          )
-          .get(params.user_id) as { count: number };
-        if (prevOrders.count > 0) {
+      if ((promo["is_first_order_only"] as boolean) === true && params.user_id !== undefined) {
+        const [prev] = await tx`
+          SELECT COUNT(*) as count FROM orders WHERE user_id = ${params.user_id} AND status != 'cancelled'
+        ` as Array<{ count: string }>;
+        if (parseInt(prev.count, 10) > 0) {
           throw new ValidationError(
             "Promo code is for first orders only",
           );
@@ -247,159 +251,153 @@ export function placeOrder(
       }
 
       // Increment usage
-      db.prepare(
-        "UPDATE promo_codes SET current_uses = current_uses + 1 WHERE id = ?",
-      ).run(promo["id"]);
+      await tx`
+        UPDATE promo_codes SET current_uses = current_uses + 1 WHERE id = ${promo["id"]}
+      `;
     }
 
-    // Tax
-    const taxRate = business["tax_rate"] as number;
+    // Tax — default 20% VAT (GBP)
+    const taxRate = 20;
     const tax = (subtotal - discount + deliveryFee) * (taxRate / 100);
 
     // Total
     const total = subtotal - discount + deliveryFee + tax;
 
     // Create order
-    const orderResult = db
-      .prepare(
-        `INSERT INTO orders (business_id, user_id, guest_email, guest_name, order_type, scheduled_time, status,
-          subtotal, delivery_fee, tax, discount, total, delivery_address, notes, promo_code)
-         VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?)`,
+    const [orderResult] = await tx`
+      INSERT INTO orders (
+        user_id, guest_email, guest_name, order_type, scheduled_time, status,
+        subtotal, delivery_fee, tax, discount, total, currency, delivery_address, notes, promo_code
       )
-      .run(
-        params.business_id,
-        params.user_id ?? null,
-        params.guest_email ?? null,
-        params.guest_name ?? null,
-        params.order_type,
-        params.scheduled_time ?? null,
-        subtotal,
-        deliveryFee,
-        tax,
-        discount,
-        total,
-        params.delivery_address ?? null,
-        params.notes ?? null,
-        promoCode,
-      );
+      VALUES (
+        ${params.user_id ?? null},
+        ${params.guest_email ?? null},
+        ${params.guest_name ?? null},
+        ${params.order_type},
+        ${params.scheduled_time ?? null},
+        'pending',
+        ${subtotal},
+        ${deliveryFee},
+        ${tax},
+        ${discount},
+        ${total},
+        'GBP',
+        ${params.delivery_address ?? null},
+        ${params.notes ?? null},
+        ${promoCode}
+      )
+      RETURNING id
+    `;
 
-    const orderId = orderResult.lastInsertRowid as number;
+    const orderId = orderResult.id;
 
-    // Create order items
+    // Create order items with nutrition snapshot
     for (const item of resolvedItems) {
-      const itemResult = db
-        .prepare(
-          `INSERT INTO order_items (order_id, product_id, product_variant_id, product_name, variant_name, quantity, unit_price, special_instructions)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      const [itemResult] = await tx`
+        INSERT INTO order_items (
+          order_id, product_id, product_variant_id, product_name, variant_name,
+          quantity, unit_price, special_instructions, nutrition_snapshot
         )
-        .run(
-          orderId,
-          item.productId,
-          item.variantId,
-          item.productName,
-          item.variantName,
-          item.quantity,
-          item.unitPrice,
-          item.specialInstructions,
-        );
+        VALUES (
+          ${orderId},
+          ${item.productId},
+          ${item.variantId},
+          ${item.productName},
+          ${item.variantName},
+          ${item.quantity},
+          ${item.unitPrice},
+          ${item.specialInstructions},
+          ${tx.json(item.nutritionalInfo ?? {})}
+        )
+        RETURNING id
+      `;
 
-      const orderItemId = itemResult.lastInsertRowid as number;
+      const orderItemId = itemResult.id;
 
       // Create order item extras
       for (const extra of item.extras) {
-        db.prepare(
-          `INSERT INTO order_item_extras (order_item_id, product_extra_id, name, price)
-           VALUES (?, ?, ?, ?)`,
-        ).run(orderItemId, extra.extraId, extra.name, extra.price);
+        await tx`
+          INSERT INTO order_item_extras (order_item_id, product_extra_id, name, price)
+          VALUES (${orderItemId}, ${extra.extraId}, ${extra.name}, ${extra.price})
+        `;
       }
     }
 
-    // Create notification
+    // Create notification for logged-in users
     if (params.user_id !== undefined) {
-      db.prepare(
-        `INSERT INTO notifications (user_id, business_id, title, body, type, order_id)
-         VALUES (?, ?, 'Order Received', ?, 'order_received', ?)`,
-      ).run(
-        params.user_id,
-        params.business_id,
-        `Your order #${orderId} has been received and is pending confirmation.`,
-        orderId,
-      );
+      await tx`
+        INSERT INTO notifications (user_id, title, body, type, order_id)
+        VALUES (
+          ${params.user_id},
+          'Order Received',
+          ${`Your order #${orderId} has been received and is pending confirmation.`},
+          'order_received',
+          ${orderId}
+        )
+      `;
     }
 
-    // Return complete order
-    return getOrderById(orderId);
+    // Return complete order from within the transaction
+    return buildOrderView(tx, orderId);
   });
-
-  return place();
 }
 
-function getOrderById(orderId: number): Record<string, unknown> {
-  const db = getDb();
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ?")
-    .get(orderId) as Record<string, unknown> | undefined;
-
-  if (order === undefined) {
-    throw new NotFoundError("Order not found");
-  }
-
-  const items = db
-    .prepare("SELECT * FROM order_items WHERE order_id = ?")
-    .all(orderId) as readonly Record<string, unknown>[];
-
-  const itemsWithExtras = items.map((item) => {
-    const extras = db
-      .prepare(
-        "SELECT * FROM order_item_extras WHERE order_item_id = ?",
-      )
-      .all(item["id"] as number);
-    return { ...item, extras };
-  });
-
-  return { ...order, items: itemsWithExtras };
-}
-
-export function getOrder(
+export async function getOrder(
   orderId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   return getOrderById(orderId);
 }
 
-export function listOrders(params: {
-  readonly businessId: number;
+export async function listOrders(params: {
   readonly status?: string;
   readonly userId?: number;
-}): readonly Record<string, unknown>[] {
+}): Promise<readonly Record<string, unknown>[]> {
   const db = getDb();
 
-  let query = "SELECT * FROM orders WHERE business_id = ?";
-  const queryParams: unknown[] = [params.businessId];
+  let query = db`SELECT * FROM orders WHERE 1=1`;
 
   if (params.status !== undefined) {
-    query += " AND status = ?";
-    queryParams.push(params.status);
+    query = db`${query} AND status = ${params.status}`;
   }
 
   if (params.userId !== undefined) {
-    query += " AND user_id = ?";
-    queryParams.push(params.userId);
+    query = db`${query} AND user_id = ${params.userId}`;
   }
 
-  query += " ORDER BY created_at DESC";
+  query = db`${query} ORDER BY created_at DESC`;
 
-  return db.prepare(query).all(...queryParams) as readonly Record<string, unknown>[];
+  const orders = (await query) as readonly Record<string, unknown>[];
+
+  if (orders.length === 0) return [];
+
+  // Batch-fetch items for all returned orders
+  const orderIds = orders.map((o) => o["id"] as number);
+  const allItems = (await db`
+    SELECT * FROM order_items WHERE order_id = ANY(${orderIds})
+  `) as readonly Record<string, unknown>[];
+
+  const itemsByOrder = new Map<number, Record<string, unknown>[]>();
+  for (const item of allItems) {
+    const oid = item["order_id"] as number;
+    if (!itemsByOrder.has(oid)) itemsByOrder.set(oid, []);
+    itemsByOrder.get(oid)!.push(item);
+  }
+
+  return orders.map((order) => ({
+    ...order,
+    items: itemsByOrder.get(order["id"] as number) ?? [],
+  }));
 }
 
-export function updateOrderStatus(
+export async function updateOrderStatus(
   orderId: number,
   newStatus: OrderStatus,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const order = db
-    .prepare("SELECT * FROM orders WHERE id = ?")
-    .get(orderId) as Record<string, unknown> | undefined;
+  const [order] = await db`
+    SELECT * FROM orders WHERE id = ${orderId}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (order === undefined) {
     throw new NotFoundError("Order not found");
@@ -420,47 +418,39 @@ export function updateOrderStatus(
     );
   }
 
-  const update = db.transaction(() => {
-    const now = new Date().toISOString();
-    db.prepare(
-      "UPDATE orders SET status = ?, updated_at = ? WHERE id = ?",
-    ).run(newStatus, now, orderId);
+  const updatedOrder = await db.begin(async (tx) => {
+    await tx`
+      UPDATE orders SET status = ${newStatus}, updated_at = NOW() WHERE id = ${orderId}
+    `;
 
     // Decrement stock on acceptance
     if (newStatus === "accepted") {
-      const items = db
-        .prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?")
-        .all(orderId) as readonly { product_id: number; quantity: number }[];
+      const items = await tx`
+        SELECT product_id, quantity FROM order_items WHERE order_id = ${orderId}
+      ` as readonly { product_id: number; quantity: number }[];
 
       for (const item of items) {
-        db.prepare(
-          "UPDATE products SET stock_count = MAX(0, stock_count - ?) WHERE id = ?",
-        ).run(item.quantity, item.product_id);
+        await tx`
+          UPDATE products SET stock_count = GREATEST(0, stock_count - ${item.quantity}) WHERE id = ${item.product_id}
+        `;
       }
     }
 
     // Award loyalty points on completion
     if (newStatus === "completed") {
       const userId = order["user_id"] as number | null;
-      const businessId = order["business_id"] as number;
       const total = order["total"] as number;
       const pointsEarned = Math.floor(total);
 
       if (userId !== null && pointsEarned > 0) {
-        db.prepare(
-          "UPDATE users SET loyalty_points = loyalty_points + ? WHERE id = ?",
-        ).run(pointsEarned, userId);
+        await tx`
+          UPDATE users SET loyalty_points = loyalty_points + ${pointsEarned} WHERE id = ${userId}
+        `;
 
-        db.prepare(
-          `INSERT INTO loyalty_transactions (user_id, business_id, points, type, order_id, description)
-           VALUES (?, ?, ?, 'earn', ?, ?)`,
-        ).run(
-          userId,
-          businessId,
-          pointsEarned,
-          orderId,
-          `Earned ${pointsEarned} points from order #${orderId}`,
-        );
+        await tx`
+          INSERT INTO loyalty_transactions (user_id, points, type, order_id, description)
+          VALUES (${userId}, ${pointsEarned}, 'earn', ${orderId}, ${`Earned ${pointsEarned} points from order #${orderId}`})
+        `;
       }
     }
 
@@ -493,40 +483,22 @@ export function updateOrderStatus(
       const title = titleMap[newStatus] ?? "Order Update";
       const body = `Your order #${orderId} is now ${newStatus.replace(/_/g, " ")}.`;
 
-      db.prepare(
-        `INSERT INTO notifications (user_id, business_id, title, body, type, order_id)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-      ).run(
-        userId,
-        order["business_id"],
-        title,
-        body,
-        notifType,
-        orderId,
-      );
+      await tx`
+        INSERT INTO notifications (user_id, title, body, type, order_id)
+        VALUES (${userId}, ${title}, ${body}, ${notifType}, ${orderId})
+      `;
     }
 
-    return getOrderById(orderId);
+    return buildOrderView(tx, orderId);
   });
 
-  return update();
+  return updatedOrder;
 }
 
-export function getOrderTracking(
+export async function getOrderTracking(
   orderId: number,
-): Record<string, unknown> {
-  const db = getDb();
-  const order = db
-    .prepare(
-      `SELECT o.id, o.status, o.order_type, o.total, o.created_at, o.updated_at, b.name AS business_name
-       FROM orders o JOIN businesses b ON o.business_id = b.id
-       WHERE o.id = ?`,
-    )
-    .get(orderId) as Record<string, unknown> | undefined;
-
-  if (order === undefined) {
-    throw new NotFoundError("Order not found");
-  }
+): Promise<Record<string, unknown>> {
+  const order = await buildOrderView(getDb(), orderId);
 
   const timeline: Array<{ readonly status: string; readonly label: string; readonly completed: boolean }> = [];
   const statusFlow: readonly string[] = [
@@ -552,25 +524,23 @@ export function getOrderTracking(
   return { ...order, timeline };
 }
 
-export function reorderItems(
+export async function reorderItems(
   userId: number,
   orderId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const original = db
-    .prepare(
-      "SELECT * FROM orders WHERE id = ? AND user_id = ?",
-    )
-    .get(orderId, userId) as Record<string, unknown> | undefined;
+  const [original] = await db`
+    SELECT * FROM orders WHERE id = ${orderId} AND user_id = ${userId}
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (original === undefined) {
     throw new NotFoundError("Order not found");
   }
 
-  const items = db
-    .prepare("SELECT * FROM order_items WHERE order_id = ?")
-    .all(orderId) as readonly Record<string, unknown>[];
+  const items = await db`
+    SELECT * FROM order_items WHERE order_id = ${orderId}
+  ` as readonly Record<string, unknown>[];
 
   const placeOrderItems: PlaceOrderItem[] = items.map((item) => ({
     productId: item["product_id"] as number,
@@ -584,7 +554,6 @@ export function reorderItems(
   }));
 
   return placeOrder({
-    business_id: original["business_id"] as number,
     user_id: userId,
     order_type: original["order_type"] as OrderType,
     items: placeOrderItems,

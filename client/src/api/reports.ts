@@ -40,37 +40,37 @@ export interface PaymentReport {
   by_method: { method: string; count: number; total: number }[];
 }
 
-export function getSales(businessId: number, params?: ReportParams) {
+export function getSales(params?: ReportParams) {
   return get<ApiResponse<SalesReport>>(
-    `/businesses/${businessId}/reports/sales`,
+    '/reports/sales',
     params as Record<string, unknown>
   );
 }
 
-export function getProducts(businessId: number, params?: ReportParams) {
+export function getProducts(params?: ReportParams) {
   return get<ApiResponse<ProductReport[]>>(
-    `/businesses/${businessId}/reports/products`,
+    '/reports/products',
     params as Record<string, unknown>
   );
 }
 
-export function getCustomers(businessId: number, params?: ReportParams) {
+export function getCustomers(params?: ReportParams) {
   return get<ApiResponse<CustomerReport[]>>(
-    `/businesses/${businessId}/reports/customers`,
+    '/reports/customers',
     params as Record<string, unknown>
   );
 }
 
-export function getVat(businessId: number, params?: ReportParams) {
+export function getVat(params?: ReportParams) {
   return get<ApiResponse<VatReport>>(
-    `/businesses/${businessId}/reports/vat`,
+    '/reports/vat',
     params as Record<string, unknown>
   );
 }
 
-export function getPayments(businessId: number, params?: ReportParams) {
+export function getPayments(params?: ReportParams) {
   return get<ApiResponse<PaymentReport>>(
-    `/businesses/${businessId}/reports/payments`,
+    '/reports/payments',
     params as Record<string, unknown>
   );
 }

@@ -4,6 +4,7 @@ import { authenticate, optionalAuth } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { auditLog } from "../middleware/audit-log.js";
 import * as authService from "../services/auth.service.js";
+import type { Request, Response, NextFunction } from "express";
 
 const router = Router();
 
@@ -14,7 +15,6 @@ const registerSchema = z.object({
   phone: z.string().optional(),
   referralCode: z.string().optional(),
   role: z.enum(["customer", "merchant", "superadmin"]).optional(),
-  businessId: z.number().int().positive().optional(),
 });
 
 const loginSchema = z.object({
@@ -38,17 +38,12 @@ const googleSchema = z.object({
 
 // no-excuse-ok: catch — route handler boundary
 function asyncHandler(
-  fn: (req: import("express").Request, res: import("express").Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
-  return (
-    req: import("express").Request,
-    res: import("express").Response,
-    next: import("express").NextFunction,
-  ): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -56,21 +51,23 @@ function asyncHandler(
 router.post(
   "/register",
   validate(registerSchema),
-  asyncHandler((req, res) => {
-    const result = authService.registerUser(req.body as {
+  asyncHandler(async (req, res) => {
+    const result = await authService.registerUser(req.body as {
       email: string;
       name: string;
       password: string;
       phone?: string;
       referralCode?: string;
       role?: "customer" | "merchant" | "superadmin";
-      businessId?: number;
     });
-    auditLog(req, {
-      action: "user.register",
-      entityType: "user",
-      entityId: (result.user as Record<string, unknown>)["id"] as number,
-    });
+    await auditLog(
+      null,
+      "user.register",
+      "user",
+      (result.user as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
     res.status(201).json({ success: true, data: result });
   }),
 );
@@ -78,14 +75,17 @@ router.post(
 router.post(
   "/login",
   validate(loginSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as { email: string; password: string };
-    const result = authService.loginUser(body.email, body.password);
-    auditLog(req, {
-      action: "user.login",
-      entityType: "user",
-      entityId: (result.user as Record<string, unknown>)["id"] as number,
-    });
+    const result = await authService.loginUser(body.email, body.password);
+    await auditLog(
+      (result.user as Record<string, unknown>)["id"] as number,
+      "user.login",
+      "user",
+      (result.user as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
     res.json({ success: true, data: result });
   }),
 );
@@ -93,16 +93,16 @@ router.post(
 router.post(
   "/refresh",
   validate(refreshSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as { refreshToken: string };
-    const result = authService.refreshAccessToken(body.refreshToken);
+    const result = await authService.refreshAccessToken(body.refreshToken);
     res.json({ success: true, data: result });
   }),
 );
 
 router.post(
   "/guest",
-  asyncHandler((_req, res) => {
+  asyncHandler(async (_req, res) => {
     // Return a limited guest token — just a marker, no real auth
     res.json({
       success: true,
@@ -114,12 +114,12 @@ router.post(
 router.get(
   "/me",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) {
       res.status(401).json({ success: false, error: "UNAUTHORIZED" });
       return;
     }
-    const user = authService.getCurrentUser(req.user.userId);
+    const user = await authService.getCurrentUser(req.user.userId);
     res.json({ success: true, data: user });
   }),
 );
@@ -127,9 +127,9 @@ router.get(
 router.post(
   "/google",
   validate(googleSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as { email: string; name: string };
-    const result = authService.findOrCreateGoogleUser(body);
+    const result = await authService.findOrCreateGoogleUser(body);
     res.json({ success: true, data: result });
   }),
 );
@@ -137,9 +137,9 @@ router.post(
 router.post(
   "/apple",
   validate(googleSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const body = req.body as { email: string; name: string };
-    const result = authService.findOrCreateGoogleUser(body);
+    const result = await authService.findOrCreateGoogleUser(body);
     res.json({ success: true, data: result });
   }),
 );
@@ -148,7 +148,7 @@ router.post(
   "/change-password",
   authenticate,
   validate(changePasswordSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) {
       res.status(401).json({ success: false, error: "UNAUTHORIZED" });
       return;
@@ -157,7 +157,7 @@ router.post(
       currentPassword: string;
       newPassword: string;
     };
-    authService.changePassword(
+    await authService.changePassword(
       req.user.userId,
       body.currentPassword,
       body.newPassword,

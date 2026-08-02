@@ -2,22 +2,20 @@ import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../middleware/auth.js";
 import { requireRole } from "../middleware/role-guard.js";
-import { enforceBusinessScope } from "../middleware/business-scope.js";
 import { validate } from "../middleware/validate.js";
 import { auditLog } from "../middleware/audit-log.js";
 import * as productService from "../services/product.service.js";
 import type { Request, Response, NextFunction } from "express";
 
-const router = Router({ mergeParams: true });
+const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -67,23 +65,16 @@ const searchQuerySchema = z.object({
   search: z.string().optional(),
 });
 
-function getBusinessId(req: Request): number {
-  const bId = req.params["businessId"];
-  if (bId === undefined) throw new Error("businessId param required");
-  return parseInt(bId, 10);
-}
-
 // List products
 router.get(
   "/",
   validate(searchQuerySchema, "query"),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
+  asyncHandler(async (req, res) => {
     const query = req.query as {
       category_id?: string;
       search?: string;
     };
-    const products = productService.listProducts(businessId, {
+    const products = await productService.listProducts({
       category_id: query.category_id !== undefined
         ? parseInt(query.category_id, 10)
         : undefined,
@@ -96,9 +87,9 @@ router.get(
 // Get single product
 router.get(
   "/:id",
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const productId = parseInt(req.params["id"] ?? "0", 10);
-    const product = productService.getProduct(productId);
+    const product = await productService.getProduct(productId);
     res.json({ success: true, data: product });
   }),
 );
@@ -108,19 +99,19 @@ router.post(
   "/",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(createProductSchema),
-  asyncHandler((req, res) => {
-    const businessId = getBusinessId(req);
-    const product = productService.createProduct({
-      business_id: businessId,
+  asyncHandler(async (req, res) => {
+    const product = await productService.createProduct({
       ...(req.body as Record<string, unknown>),
-    } as { business_id: number; category_id: number; name: string });
-    auditLog(req, {
-      action: "product.create",
-      entityType: "product",
-      entityId: (product as Record<string, unknown>)["id"] as number,
-    });
+    } as { category_id: number; name: string });
+    await auditLog(
+      req.user?.userId ?? null,
+      "product.create",
+      "product",
+      (product as Record<string, unknown>)["id"] as number,
+      {},
+      req.ip,
+    );
     res.status(201).json({ success: true, data: product });
   }),
 );
@@ -130,19 +121,21 @@ router.put(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
   validate(updateProductSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const productId = parseInt(req.params["id"] ?? "0", 10);
-    const product = productService.updateProduct(
+    const product = await productService.updateProduct(
       productId,
       req.body as Record<string, unknown>,
     );
-    auditLog(req, {
-      action: "product.update",
-      entityType: "product",
-      entityId: productId,
-    });
+    await auditLog(
+      req.user?.userId ?? null,
+      "product.update",
+      "product",
+      productId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, data: product });
   }),
 );
@@ -152,15 +145,17 @@ router.delete(
   "/:id",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const productId = parseInt(req.params["id"] ?? "0", 10);
-    productService.deleteProduct(productId);
-    auditLog(req, {
-      action: "product.delete",
-      entityType: "product",
-      entityId: productId,
-    });
+    await productService.deleteProduct(productId);
+    await auditLog(
+      req.user?.userId ?? null,
+      "product.delete",
+      "product",
+      productId,
+      {},
+      req.ip,
+    );
     res.json({ success: true, message: "Product deactivated" });
   }),
 );
@@ -170,10 +165,9 @@ router.patch(
   "/:id/availability",
   authenticate,
   requireRole("merchant", "superadmin"),
-  enforceBusinessScope,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const productId = parseInt(req.params["id"] ?? "0", 10);
-    const result = productService.toggleAvailability(productId);
+    const result = await productService.toggleAvailability(productId);
     res.json({ success: true, data: result });
   }),
 );

@@ -9,13 +9,12 @@ import type { Request, Response, NextFunction } from "express";
 const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -44,9 +43,9 @@ const updateAddressSchema = z.object({
 router.get(
   "/me",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const addresses = addressService.listAddresses(req.user.userId);
+    const addresses = await addressService.listAddresses(req.user.userId);
     res.json({ success: true, data: addresses });
   }),
 );
@@ -56,9 +55,9 @@ router.post(
   "/me",
   authenticate,
   validate(createAddressSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const address = addressService.createAddress(
+    const address = await addressService.createAddress(
       req.user.userId,
       req.body as Record<string, unknown> & {
         label: string;
@@ -76,10 +75,10 @@ router.put(
   "/me/:id",
   authenticate,
   validate(updateAddressSchema),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const addressId = parseInt(req.params["id"] ?? "0", 10);
-    const address = addressService.updateAddress(
+    const address = await addressService.updateAddress(
       addressId,
       req.user.userId,
       req.body as Record<string, unknown>,
@@ -92,10 +91,10 @@ router.put(
 router.delete(
   "/me/:id",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const addressId = parseInt(req.params["id"] ?? "0", 10);
-    addressService.deleteAddress(addressId, req.user.userId);
+    await addressService.deleteAddress(addressId, req.user.userId);
     res.json({ success: true, message: "Address deleted" });
   }),
 );
@@ -104,10 +103,10 @@ router.delete(
 router.patch(
   "/me/:id/default",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const addressId = parseInt(req.params["id"] ?? "0", 10);
-    const address = addressService.setDefaultAddress(
+    const address = await addressService.setDefaultAddress(
       addressId,
       req.user.userId,
     );

@@ -16,41 +16,41 @@ export function CartSummary({ onCheckout }: CartSummaryProps) {
   const freeThreshold = business?.free_delivery_threshold ?? Infinity;
   const isFreeDelivery = subtotal >= freeThreshold;
   const actualDeliveryFee = isFreeDelivery ? 0 : deliveryFee;
-  const taxRate = business?.tax_rate ?? 0;
-  const tax = (subtotal - promoDiscount) * taxRate;
+  const taxRatePercent = business?.tax_rate ?? 20;
+  const tax = (subtotal - promoDiscount + actualDeliveryFee) * (taxRatePercent / 100);
   const total = subtotal - promoDiscount + actualDeliveryFee + tax;
 
   return (
     <Card className="space-y-3">
-      <h3 className="font-semibold text-gray-900">Order Summary</h3>
+      <h3 className="font-semibold text-[var(--color-text-primary)]">Order Summary</h3>
       <div className="space-y-2 text-sm">
-        <div className="flex justify-between text-gray-600">
+        <div className="flex justify-between text-[var(--color-text-secondary)]">
           <span>Subtotal</span>
-          <span>${subtotal.toFixed(2)}</span>
+          <span>£{subtotal.toFixed(2)}</span>
         </div>
         {promoDiscount > 0 && (
-          <div className="flex justify-between text-green-600">
+          <div className="flex justify-between text-[var(--color-success)]">
             <span>Promo Discount</span>
-            <span>-${promoDiscount.toFixed(2)}</span>
+            <span>-£{promoDiscount.toFixed(2)}</span>
           </div>
         )}
-        <div className="flex justify-between text-gray-600">
+        <div className="flex justify-between text-[var(--color-text-secondary)]">
           <span>Delivery Fee</span>
           <span>
             {isFreeDelivery ? (
-              <span className="text-green-600">Free!</span>
+              <span className="text-[var(--color-success)]">Free!</span>
             ) : (
-              `$${actualDeliveryFee.toFixed(2)}`
+              `£${actualDeliveryFee.toFixed(2)}`
             )}
           </span>
         </div>
-        <div className="flex justify-between text-gray-600">
-          <span>Tax ({(taxRate * 100).toFixed(0)}%)</span>
-          <span>${tax.toFixed(2)}</span>
+        <div className="flex justify-between text-[var(--color-text-secondary)]">
+          <span>Tax ({taxRatePercent}%)</span>
+          <span>£{tax.toFixed(2)}</span>
         </div>
-        <div className="border-t border-gray-200 pt-2 flex justify-between font-semibold text-gray-900">
+        <div className="border-t border-[var(--color-border)] pt-2 flex justify-between font-semibold text-[var(--color-text-primary)]">
           <span>Total</span>
-          <span>${total.toFixed(2)}</span>
+          <span>£{total.toFixed(2)}</span>
         </div>
       </div>
       {onCheckout && (

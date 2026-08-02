@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { MapPin, Bell } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import * as authApi from '../../api/auth';
 import * as addressesApi from '../../api/addresses';
@@ -22,7 +23,7 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">My Profile</h1>
+      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">My Profile</h1>
       <Tabs
         tabs={[
           { key: 'profile', label: 'Profile' },
@@ -74,7 +75,7 @@ function ProfileTab({ user }: { user: User }) {
   return (
     <div className="space-y-6">
       <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Personal Information</h3>
+        <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">Personal Information</h3>
         <div className="space-y-4">
           <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
           <Input label="Email" value={user.email} disabled />
@@ -85,7 +86,7 @@ function ProfileTab({ user }: { user: User }) {
               type="checkbox"
               checked={marketing}
               onChange={(e) => setMarketing(e.target.checked)}
-              className="rounded text-[--color-primary]"
+              className="rounded text-[var(--color-primary)]"
             />
             Receive marketing emails
           </label>
@@ -94,7 +95,7 @@ function ProfileTab({ user }: { user: User }) {
       </Card>
 
       <Card>
-        <h3 className="font-semibold text-gray-900 mb-4">Change Password</h3>
+        <h3 className="font-semibold text-[var(--color-text-primary)] mb-4">Change Password</h3>
         {!showPassword ? (
           <Button variant="outline" onClick={() => setShowPassword(true)}>Change Password</Button>
         ) : (
@@ -155,21 +156,21 @@ function AddressesTab() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="font-semibold text-gray-900">Saved Addresses</h3>
+        <h3 className="font-semibold text-[var(--color-text-primary)]">Saved Addresses</h3>
         <Button variant="primary" size="sm" onClick={() => setShowModal(true)}>+ Add Address</Button>
       </div>
 
       {addresses.length === 0 ? (
-        <EmptyState icon="📍" title="No addresses saved" description="Add an address for faster checkout" />
+        <EmptyState icon={<MapPin className="w-12 h-12" strokeWidth={1.5} />} title="No addresses saved" description="Add an address for faster checkout" />
       ) : (
         addresses.map((a) => (
           <Card key={a.id} className="flex items-start justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <p className="font-medium text-gray-900">{a.label}</p>
+                <p className="font-medium text-[var(--color-text-primary)]">{a.label}</p>
                 {a.is_default && <Badge variant="info" dot>Default</Badge>}
               </div>
-              <p className="text-sm text-gray-500">{a.address_line}, {a.city}, {a.postcode}</p>
+              <p className="text-sm text-[var(--color-text-secondary)]">{a.address_line}, {a.city}, {a.postcode}</p>
             </div>
             <div className="flex gap-2">
               <Button variant="ghost" size="sm" onClick={() => addressesApi.setDefault(a.id)}>Set Default</Button>
@@ -208,9 +209,9 @@ function LoyaltyTab() {
   return (
     <div className="space-y-6">
       <Card className="text-center py-8">
-        <p className="text-sm text-gray-500 mb-2">Your Points Balance</p>
-        <p className="text-5xl font-bold text-[--color-primary]">{balance?.points ?? 0}</p>
-        <p className="text-sm text-gray-400 mt-2">Earn 1 point per $1 spent</p>
+        <p className="text-sm text-[var(--color-text-secondary)] mb-2">Your Points Balance</p>
+        <p className="text-5xl font-bold text-[var(--color-primary)]">{balance?.points ?? 0}</p>
+        <p className="text-sm text-[var(--color-text-muted)] mt-2">Earn 1 point per £1 spent</p>
       </Card>
     </div>
   );
@@ -241,7 +242,7 @@ function NotificationsTab() {
   if (loading) return <div className="py-8 flex justify-center"><Spinner /></div>;
 
   if (notifications.length === 0) {
-    return <EmptyState icon="🔔" title="No notifications" description="You're all caught up!" />;
+    return <EmptyState icon={<Bell className="w-12 h-12" strokeWidth={1.5} />} title="No notifications" description="You're all caught up!" />;
   }
 
   return (
@@ -250,10 +251,10 @@ function NotificationsTab() {
         <Button variant="ghost" size="sm" onClick={handleMarkAll}>Mark all read</Button>
       </div>
       {notifications.map((n) => (
-        <Card key={n.id} className={n.is_read ? '' : 'border-l-4 border-l-[--color-primary]'}>
-          <h4 className="font-medium text-sm text-gray-900">{n.title}</h4>
-          <p className="text-sm text-gray-500 mt-1">{n.body}</p>
-          <p className="text-xs text-gray-400 mt-2">{new Date(n.created_at).toLocaleString()}</p>
+        <Card key={n.id} className={n.is_read ? '' : 'border-l-4 border-l-[var(--color-primary)]'}>
+          <h4 className="font-medium text-sm text-[var(--color-text-primary)]">{n.title}</h4>
+          <p className="text-sm text-[var(--color-text-secondary)] mt-1">{n.body}</p>
+          <p className="text-xs text-[var(--color-text-muted)] mt-2">{new Date(n.created_at).toLocaleString()}</p>
         </Card>
       ))}
     </div>

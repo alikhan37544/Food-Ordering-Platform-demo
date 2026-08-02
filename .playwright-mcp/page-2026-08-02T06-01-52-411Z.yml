@@ -1,0 +1,33 @@
+- generic [ref=f19e3]:
+  - complementary [ref=f19e4]:
+    - generic [ref=f19e5]:
+      - heading "Super Admin" [level=2] [ref=f19e7]
+      - navigation [ref=f19e8]:
+        - link "📊 Dashboard" [ref=f19e9] [cursor=pointer]:
+          - /url: /admin/dashboard
+          - generic [ref=f19e10]: 📊
+          - generic [ref=f19e11]: Dashboard
+        - link "🏢 Businesses" [ref=f19e12] [cursor=pointer]:
+          - /url: /admin/businesses
+          - generic [ref=f19e13]: 🏢
+          - generic [ref=f19e14]: Businesses
+        - link "👥 Users" [ref=f19e15] [cursor=pointer]:
+          - /url: /admin/users
+          - generic [ref=f19e16]: 👥
+          - generic [ref=f19e17]: Users
+        - link "⚙️ Settings" [ref=f19e18] [cursor=pointer]:
+          - /url: /admin/settings
+          - generic [ref=f19e19]: ⚙️
+          - generic [ref=f19e20]: Settings
+        - link "📝 Audit Logs" [ref=f19e21] [cursor=pointer]:
+          - /url: /admin/audit-logs
+          - generic [ref=f19e22]: 📝
+          - generic [ref=f19e23]: Audit Logs
+  - generic [ref=f19e24]:
+    - banner [ref=f19e25]:
+      - heading "Super Admin Panel" [level=1] [ref=f19e27]
+      - button "A Admin User" [ref=f19e30] [cursor=pointer]:
+        - generic [ref=f19e31]: A
+        - generic [ref=f19e32]: Admin User
+    - main [ref=f19e33]:
+      - status "Loading" [ref=f19e36]

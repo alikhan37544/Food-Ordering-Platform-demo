@@ -13,7 +13,7 @@ export function CartItem({ item, index, onUpdateQuantity, onRemove }: CartItemPr
   const lineTotal = (item.unitPrice + extrasTotal) * item.quantity;
 
   return (
-    <div className="flex gap-3 py-4 border-b border-gray-100 last:border-0">
+    <div className="flex gap-3 py-4 border-b border-[var(--color-border)] last:border-0">
       {/* Image placeholder */}
       <div
         className="w-16 h-16 rounded-lg flex items-center justify-center text-xl flex-shrink-0"
@@ -25,47 +25,47 @@ export function CartItem({ item, index, onUpdateQuantity, onRemove }: CartItemPr
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between">
           <div>
-            <h4 className="font-medium text-sm text-gray-900">{item.productName}</h4>
+            <h4 className="font-medium text-sm text-[var(--color-text-primary)]">{item.productName}</h4>
             {item.variantName && (
-              <p className="text-xs text-gray-500">{item.variantName}</p>
+              <p className="text-xs text-[var(--color-text-secondary)]">{item.variantName}</p>
             )}
             {item.extras.length > 0 && (
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-[var(--color-text-muted)]">
                 {item.extras.map((e) => e.name).join(', ')}
               </p>
             )}
             {item.specialInstructions && (
-              <p className="text-xs text-gray-400 italic mt-0.5">
+              <p className="text-xs text-[var(--color-text-muted)] italic mt-0.5">
                 Note: {item.specialInstructions}
               </p>
             )}
           </div>
           <button
             onClick={() => onRemove(index)}
-            className="p-1 text-gray-400 hover:text-red-500 text-sm"
+            className="p-1 text-[var(--color-text-muted)] hover:text-[var(--color-error)] text-sm"
           >
             ✕
           </button>
         </div>
 
         <div className="flex items-center justify-between mt-2">
-          <div className="flex items-center border border-gray-200 rounded-lg">
+          <div className="flex items-center border border-[var(--color-border)] rounded-lg">
             <button
               onClick={() => onUpdateQuantity(index, item.quantity - 1)}
-              className="px-2 py-1 text-sm text-gray-500 hover:text-gray-700"
+              className="px-2 py-1 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             >
               −
             </button>
             <span className="px-3 py-1 text-sm font-medium">{item.quantity}</span>
             <button
               onClick={() => onUpdateQuantity(index, item.quantity + 1)}
-              className="px-2 py-1 text-sm text-gray-500 hover:text-gray-700"
+              className="px-2 py-1 text-sm text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
             >
               +
             </button>
           </div>
-          <span className="font-semibold text-sm text-gray-900">
-            ${lineTotal.toFixed(2)}
+          <span className="font-semibold text-sm text-[var(--color-text-primary)]">
+            £{lineTotal.toFixed(2)}
           </span>
         </div>
       </div>

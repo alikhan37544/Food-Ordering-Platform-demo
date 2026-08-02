@@ -2,19 +2,14 @@ import { getDb } from "../db/connection.js";
 import { NotFoundError, ValidationError } from "../utils/AppError.js";
 import type { PromoCode, DiscountType } from "@food-ordering/shared";
 
-export function listPromos(
-  businessId: number,
-): readonly PromoCode[] {
+export async function listPromos(): Promise<readonly PromoCode[]> {
   const db = getDb();
-  return db
-    .prepare(
-      "SELECT * FROM promo_codes WHERE business_id = ? ORDER BY created_at DESC",
-    )
-    .all(businessId) as readonly PromoCode[];
+  return await db`
+    SELECT * FROM promo_codes ORDER BY created_at DESC
+  ` as readonly PromoCode[];
 }
 
-export function createPromo(params: {
-  readonly business_id: number;
+export async function createPromo(params: {
   readonly code: string;
   readonly discount_type: DiscountType;
   readonly discount_value: number;
@@ -23,43 +18,41 @@ export function createPromo(params: {
   readonly is_first_order_only?: boolean;
   readonly starts_at?: string;
   readonly expires_at?: string;
-}): Record<string, unknown> {
+}): Promise<Record<string, unknown>> {
   const db = getDb();
 
   const code = params.code.toUpperCase();
 
-  const existing = db
-    .prepare(
-      "SELECT id FROM promo_codes WHERE code = ? AND business_id = ?",
-    )
-    .get(code, params.business_id);
+  const [existing] = await db`
+    SELECT id FROM promo_codes WHERE code = ${code}
+  `;
   if (existing !== undefined) {
     throw new ValidationError("Promo code already exists");
   }
 
-  const result = db
-    .prepare(
-      `INSERT INTO promo_codes (business_id, code, discount_type, discount_value, min_order_amount, max_uses, is_first_order_only, starts_at, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  const [inserted] = await db`
+    INSERT INTO promo_codes (code, discount_type, discount_value, min_order_amount, max_uses, is_first_order_only, starts_at, expires_at)
+    VALUES (
+      ${code},
+      ${params.discount_type},
+      ${params.discount_value},
+      ${params.min_order_amount ?? 0},
+      ${params.max_uses ?? null},
+      ${params.is_first_order_only ?? false},
+      ${params.starts_at ?? null},
+      ${params.expires_at ?? null}
     )
-    .run(
-      params.business_id,
-      code,
-      params.discount_type,
-      params.discount_value,
-      params.min_order_amount ?? 0,
-      params.max_uses ?? null,
-      params.is_first_order_only ? 1 : 0,
-      params.starts_at ?? null,
-      params.expires_at ?? null,
-    );
+    RETURNING id
+  `;
 
-  return db
-    .prepare("SELECT * FROM promo_codes WHERE id = ?")
-    .get(result.lastInsertRowid) as Record<string, unknown>;
+  const [promo] = await db`
+    SELECT * FROM promo_codes WHERE id = ${inserted.id}
+  ` as Array<Record<string, unknown>>;
+
+  return promo;
 }
 
-export function updatePromo(
+export async function updatePromo(
   id: number,
   params: {
     readonly code?: string;
@@ -72,95 +65,83 @@ export function updatePromo(
     readonly expires_at?: string;
     readonly is_active?: boolean;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare("SELECT * FROM promo_codes WHERE id = ?")
-    .get(id);
+  const [existing] = await db`SELECT id FROM promo_codes WHERE id = ${id}`;
   if (existing === undefined) {
     throw new NotFoundError("Promo code not found");
   }
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  let setClause = db``;
+  let hasField = false;
+
+  function add(fragment: ReturnType<typeof db>): void {
+    setClause = hasField ? db`${setClause}, ${fragment}` : fragment;
+    hasField = true;
+  }
 
   if (params.code !== undefined) {
-    fields.push("code = ?");
-    values.push(params.code.toUpperCase());
+    add(db`code = ${params.code.toUpperCase()}`);
   }
   if (params.discount_type !== undefined) {
-    fields.push("discount_type = ?");
-    values.push(params.discount_type);
+    add(db`discount_type = ${params.discount_type}`);
   }
   if (params.discount_value !== undefined) {
-    fields.push("discount_value = ?");
-    values.push(params.discount_value);
+    add(db`discount_value = ${params.discount_value}`);
   }
   if (params.min_order_amount !== undefined) {
-    fields.push("min_order_amount = ?");
-    values.push(params.min_order_amount);
+    add(db`min_order_amount = ${params.min_order_amount}`);
   }
   if (params.max_uses !== undefined) {
-    fields.push("max_uses = ?");
-    values.push(params.max_uses);
+    add(db`max_uses = ${params.max_uses}`);
   }
   if (params.is_first_order_only !== undefined) {
-    fields.push("is_first_order_only = ?");
-    values.push(params.is_first_order_only ? 1 : 0);
+    add(db`is_first_order_only = ${params.is_first_order_only}`);
   }
   if (params.starts_at !== undefined) {
-    fields.push("starts_at = ?");
-    values.push(params.starts_at);
+    add(db`starts_at = ${params.starts_at}`);
   }
   if (params.expires_at !== undefined) {
-    fields.push("expires_at = ?");
-    values.push(params.expires_at);
+    add(db`expires_at = ${params.expires_at}`);
   }
   if (params.is_active !== undefined) {
-    fields.push("is_active = ?");
-    values.push(params.is_active ? 1 : 0);
+    add(db`is_active = ${params.is_active}`);
   }
 
-  if (fields.length > 0) {
-    values.push(id);
-    db.prepare(
-      `UPDATE promo_codes SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
+  if (hasField) {
+    await db`UPDATE promo_codes SET ${setClause} WHERE id = ${id}`;
   }
 
-  return db
-    .prepare("SELECT * FROM promo_codes WHERE id = ?")
-    .get(id) as Record<string, unknown>;
+  const [promo] = await db`
+    SELECT * FROM promo_codes WHERE id = ${id}
+  ` as Array<Record<string, unknown>>;
+
+  return promo;
 }
 
-export function deletePromo(id: number): void {
+export async function deletePromo(id: number): Promise<void> {
   const db = getDb();
-  const result = db
-    .prepare("UPDATE promo_codes SET is_active = 0 WHERE id = ?")
-    .run(id);
+  const [updated] = await db`
+    UPDATE promo_codes SET is_active = FALSE WHERE id = ${id} RETURNING id
+  ` as Array<{ id: number }> | undefined[];
 
-  if (result.changes === 0) {
+  if (updated === undefined) {
     throw new NotFoundError("Promo code not found");
   }
 }
 
-export function validatePromo(params: {
+export async function validatePromo(params: {
   readonly code: string;
   readonly subtotal: number;
-  readonly businessId: number;
   readonly userId?: number;
-}): Record<string, unknown> {
+}): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const promo = db
-    .prepare(
-      `SELECT * FROM promo_codes
-       WHERE code = ? AND business_id = ? AND is_active = 1`,
-    )
-    .get(params.code.toUpperCase(), params.businessId) as
-    | Record<string, unknown>
-    | undefined;
+  const [promo] = await db`
+    SELECT * FROM promo_codes
+    WHERE code = ${params.code.toUpperCase()} AND is_active = TRUE
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (promo === undefined) {
     return { valid: false, discount: 0, discountType: null, message: "Invalid promo code" };
@@ -194,18 +175,16 @@ export function validatePromo(params: {
       valid: false,
       discount: 0,
       discountType: null,
-      message: `Minimum order amount of $${minOrder.toFixed(2)} not met`,
+      message: `Minimum order amount of £${minOrder.toFixed(2)} not met`,
     };
   }
 
   // Check first order only
-  if ((promo["is_first_order_only"] as number) === 1 && params.userId !== undefined) {
-    const prevOrders = db
-      .prepare(
-        "SELECT COUNT(*) as count FROM orders WHERE user_id = ? AND status != 'cancelled'",
-      )
-      .get(params.userId) as { count: number };
-    if (prevOrders.count > 0) {
+  if ((promo["is_first_order_only"] as boolean) === true && params.userId !== undefined) {
+    const [prev] = await db`
+      SELECT COUNT(*) as count FROM orders WHERE user_id = ${params.userId} AND status != 'cancelled'
+    ` as Array<{ count: string }>;
+    if (parseInt(prev.count, 10) > 0) {
       return {
         valid: false,
         discount: 0,
@@ -230,24 +209,19 @@ export function validatePromo(params: {
     valid: true,
     discount,
     discountType,
-    message: `Promo applied: ${discountType === "percentage" ? `${discountValue}%` : `$${discountValue}`} off`,
+    message: `Promo applied: ${discountType === "percentage" ? `${discountValue}%` : `£${discountValue}`} off`,
   };
 }
 
-export function getPromoByCode(
+export async function getPromoByCode(
   code: string,
-  businessId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const promo = db
-    .prepare(
-      `SELECT * FROM promo_codes
-       WHERE code = ? AND business_id = ? AND is_active = 1`,
-    )
-    .get(code.toUpperCase(), businessId) as
-    | Record<string, unknown>
-    | undefined;
+  const [promo] = await db`
+    SELECT * FROM promo_codes
+    WHERE code = ${code.toUpperCase()} AND is_active = TRUE
+  ` as Array<Record<string, unknown>> | undefined[];
 
   if (promo === undefined) {
     throw new NotFoundError("Promo code not found");

@@ -8,13 +8,12 @@ import type { Request, Response, NextFunction } from "express";
 const router = Router();
 
 function asyncHandler(
-  fn: (req: Request, res: Response) => void,
+  fn: (req: Request, res: Response) => void | Promise<void>,
 ) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    try {
-      fn(req, res);
-    } catch (err) {
-      next(err);
+    const result = fn(req, res);
+    if (result instanceof Promise) {
+      result.catch(next);
     }
   };
 }
@@ -35,7 +34,7 @@ router.get(
   "/",
   authenticate,
   validate(querySchema, "query"),
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const query = req.query as { page?: string; limit?: string };
     const page = query.page !== undefined
@@ -44,7 +43,7 @@ router.get(
     const limit = query.limit !== undefined
       ? parseInt(query.limit, 10)
       : 20;
-    const result = notificationService.listNotifications(
+    const result = await notificationService.listNotifications(
       req.user.userId,
       page,
       limit,
@@ -64,10 +63,10 @@ router.get(
 router.patch(
   "/:id/read",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
     const notifId = parseInt(req.params["id"] ?? "0", 10);
-    notificationService.markAsRead(notifId, req.user.userId);
+    await notificationService.markAsRead(notifId, req.user.userId);
     res.json({ success: true, message: "Marked as read" });
   }),
 );
@@ -76,9 +75,9 @@ router.patch(
 router.patch(
   "/read-all",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    notificationService.markAllAsRead(req.user.userId);
+    await notificationService.markAllAsRead(req.user.userId);
     res.json({ success: true, message: "All marked as read" });
   }),
 );
@@ -87,9 +86,9 @@ router.patch(
 router.get(
   "/unread-count",
   authenticate,
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     if (req.user === undefined) return;
-    const count = notificationService.getUnreadCount(req.user.userId);
+    const count = await notificationService.getUnreadCount(req.user.userId);
     res.json({ success: true, data: { count } });
   }),
 );

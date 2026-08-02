@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
   currentPage: number;
@@ -29,23 +30,23 @@ export function Pagination({
       <button
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
-        className="px-3 py-1.5 text-sm rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="px-3 py-1.5 text-sm rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-alt)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
-        ←
+        <ChevronLeft className="w-4 h-4" />
       </button>
       {pages.map((p, i) =>
         p === '...' ? (
-          <span key={`dots-${i}`} className="px-2 text-gray-400">
+          <span key={`dots-${i}`} className="px-2 text-[var(--color-text-muted)]">
             ...
           </span>
         ) : (
           <button
             key={p}
             onClick={() => onPageChange(p)}
-            className={`w-8 h-8 text-sm rounded-lg transition-colors ${
+            className={`w-8 h-8 text-sm rounded-[var(--radius-md)] transition-colors ${
               p === currentPage
-                ? 'bg-[--color-primary] text-white'
-                : 'hover:bg-gray-100 text-gray-600'
+                ? 'bg-[var(--color-primary)] text-white'
+                : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-alt)]'
             }`}
           >
             {p}
@@ -55,9 +56,9 @@ export function Pagination({
       <button
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
-        className="px-3 py-1.5 text-sm rounded-lg hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+        className="px-3 py-1.5 text-sm rounded-[var(--radius-md)] text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-alt)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
       >
-        →
+        <ChevronRight className="w-4 h-4" />
       </button>
     </div>
   );

@@ -2,18 +2,16 @@ import { getDb } from "../db/connection.js";
 import { NotFoundError } from "../utils/AppError.js";
 import type { SavedAddress } from "@food-ordering/shared";
 
-export function listAddresses(
+export async function listAddresses(
   userId: number,
-): readonly SavedAddress[] {
+): Promise<readonly SavedAddress[]> {
   const db = getDb();
-  return db
-    .prepare(
-      "SELECT * FROM saved_addresses WHERE user_id = ? ORDER BY is_default DESC, created_at DESC",
-    )
-    .all(userId) as readonly SavedAddress[];
+  return await db`
+    SELECT * FROM saved_addresses WHERE user_id = ${userId} ORDER BY is_default DESC, created_at DESC
+  ` as readonly SavedAddress[];
 }
 
-export function createAddress(
+export async function createAddress(
   userId: number,
   params: {
     readonly label: string;
@@ -24,37 +22,38 @@ export function createAddress(
     readonly lng?: number;
     readonly is_default?: boolean;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
   if (params.is_default === true) {
-    db.prepare(
-      "UPDATE saved_addresses SET is_default = 0 WHERE user_id = ?",
-    ).run(userId);
+    await db`
+      UPDATE saved_addresses SET is_default = FALSE WHERE user_id = ${userId}
+    `;
   }
 
-  const result = db
-    .prepare(
-      `INSERT INTO saved_addresses (user_id, label, address_line, city, postcode, lat, lng, is_default)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+  const [inserted] = await db`
+    INSERT INTO saved_addresses (user_id, label, address_line, city, postcode, lat, lng, is_default)
+    VALUES (
+      ${userId},
+      ${params.label},
+      ${params.address_line},
+      ${params.city},
+      ${params.postcode},
+      ${params.lat ?? null},
+      ${params.lng ?? null},
+      ${params.is_default ?? false}
     )
-    .run(
-      userId,
-      params.label,
-      params.address_line,
-      params.city,
-      params.postcode,
-      params.lat ?? null,
-      params.lng ?? null,
-      params.is_default ? 1 : 0,
-    );
+    RETURNING id
+  `;
 
-  return db
-    .prepare("SELECT * FROM saved_addresses WHERE id = ?")
-    .get(result.lastInsertRowid) as Record<string, unknown>;
+  const [address] = await db`
+    SELECT * FROM saved_addresses WHERE id = ${inserted.id}
+  ` as Array<Record<string, unknown>>;
+
+  return address;
 }
 
-export function updateAddress(
+export async function updateAddress(
   addressId: number,
   userId: number,
   params: {
@@ -66,110 +65,102 @@ export function updateAddress(
     readonly lng?: number;
     readonly is_default?: boolean;
   },
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare(
-      "SELECT * FROM saved_addresses WHERE id = ? AND user_id = ?",
-    )
-    .get(addressId, userId);
+  const [existing] = await db`
+    SELECT id FROM saved_addresses WHERE id = ${addressId} AND user_id = ${userId}
+  `;
   if (existing === undefined) {
     throw new NotFoundError("Address not found");
   }
 
   if (params.is_default === true) {
-    db.prepare(
-      "UPDATE saved_addresses SET is_default = 0 WHERE user_id = ?",
-    ).run(userId);
+    await db`
+      UPDATE saved_addresses SET is_default = FALSE WHERE user_id = ${userId}
+    `;
   }
 
-  const fields: string[] = [];
-  const values: unknown[] = [];
+  let setClause = db``;
+  let hasField = false;
+
+  function add(fragment: ReturnType<typeof db>): void {
+    setClause = hasField ? db`${setClause}, ${fragment}` : fragment;
+    hasField = true;
+  }
 
   if (params.label !== undefined) {
-    fields.push("label = ?");
-    values.push(params.label);
+    add(db`label = ${params.label}`);
   }
   if (params.address_line !== undefined) {
-    fields.push("address_line = ?");
-    values.push(params.address_line);
+    add(db`address_line = ${params.address_line}`);
   }
   if (params.city !== undefined) {
-    fields.push("city = ?");
-    values.push(params.city);
+    add(db`city = ${params.city}`);
   }
   if (params.postcode !== undefined) {
-    fields.push("postcode = ?");
-    values.push(params.postcode);
+    add(db`postcode = ${params.postcode}`);
   }
   if (params.lat !== undefined) {
-    fields.push("lat = ?");
-    values.push(params.lat);
+    add(db`lat = ${params.lat}`);
   }
   if (params.lng !== undefined) {
-    fields.push("lng = ?");
-    values.push(params.lng);
+    add(db`lng = ${params.lng}`);
   }
   if (params.is_default !== undefined) {
-    fields.push("is_default = ?");
-    values.push(params.is_default ? 1 : 0);
+    add(db`is_default = ${params.is_default}`);
   }
 
-  if (fields.length > 0) {
-    values.push(addressId);
-    db.prepare(
-      `UPDATE saved_addresses SET ${fields.join(", ")} WHERE id = ?`,
-    ).run(...values);
+  if (hasField) {
+    await db`UPDATE saved_addresses SET ${setClause} WHERE id = ${addressId}`;
   }
 
-  return db
-    .prepare("SELECT * FROM saved_addresses WHERE id = ?")
-    .get(addressId) as Record<string, unknown>;
+  const [address] = await db`
+    SELECT * FROM saved_addresses WHERE id = ${addressId}
+  ` as Array<Record<string, unknown>>;
+
+  return address;
 }
 
-export function deleteAddress(
+export async function deleteAddress(
   addressId: number,
   userId: number,
-): void {
+): Promise<void> {
   const db = getDb();
-  const result = db
-    .prepare("DELETE FROM saved_addresses WHERE id = ? AND user_id = ?")
-    .run(addressId, userId);
+  const [deleted] = await db`
+    DELETE FROM saved_addresses WHERE id = ${addressId} AND user_id = ${userId} RETURNING id
+  ` as Array<{ id: number }> | undefined[];
 
-  if (result.changes === 0) {
+  if (deleted === undefined) {
     throw new NotFoundError("Address not found");
   }
 }
 
-export function setDefaultAddress(
+export async function setDefaultAddress(
   addressId: number,
   userId: number,
-): Record<string, unknown> {
+): Promise<Record<string, unknown>> {
   const db = getDb();
 
-  const existing = db
-    .prepare(
-      "SELECT * FROM saved_addresses WHERE id = ? AND user_id = ?",
-    )
-    .get(addressId, userId);
+  const [existing] = await db`
+    SELECT id FROM saved_addresses WHERE id = ${addressId} AND user_id = ${userId}
+  `;
   if (existing === undefined) {
     throw new NotFoundError("Address not found");
   }
 
-  const setDefault = db.transaction(() => {
-    db.prepare(
-      "UPDATE saved_addresses SET is_default = 0 WHERE user_id = ?",
-    ).run(userId);
-
-    db.prepare(
-      "UPDATE saved_addresses SET is_default = 1 WHERE id = ?",
-    ).run(addressId);
+  await db.begin(async (tx) => {
+    await tx`
+      UPDATE saved_addresses SET is_default = FALSE WHERE user_id = ${userId}
+    `;
+    await tx`
+      UPDATE saved_addresses SET is_default = TRUE WHERE id = ${addressId}
+    `;
   });
 
-  setDefault();
+  const [address] = await db`
+    SELECT * FROM saved_addresses WHERE id = ${addressId}
+  ` as Array<Record<string, unknown>>;
 
-  return db
-    .prepare("SELECT * FROM saved_addresses WHERE id = ?")
-    .get(addressId) as Record<string, unknown>;
+  return address;
 }

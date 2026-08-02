@@ -1,4 +1,4 @@
-import { get, put } from './client';
+import { get, patch } from './client';
 import type { ApiResponse, Notification } from '../types';
 
 export interface NotificationListParams {
@@ -11,11 +11,11 @@ export function list(params?: NotificationListParams) {
 }
 
 export function markRead(id: number) {
-  return put<ApiResponse<null>>(`/notifications/${id}/read`);
+  return patch<ApiResponse<null>>(`/notifications/${id}/read`);
 }
 
 export function markAllRead() {
-  return put<ApiResponse<null>>('/notifications/read-all');
+  return patch<ApiResponse<null>>('/notifications/read-all');
 }
 
 export function unreadCount() {

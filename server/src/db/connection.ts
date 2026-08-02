@@ -1,31 +1,55 @@
-import Database from "better-sqlite3";
-import { config } from "../config.js";
-import { runSchema } from "./schema.js";
-import { logger } from "../utils/logger.js";
+import postgres from "postgres";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
-let dbInstance: Database.Database | null = null;
+const __dirname = dirname(fileURLToPath(import.meta.url));
 
-export function getDb(): Database.Database {
-  if (dbInstance === null) {
-    dbInstance = new Database(config.dbPath);
-    dbInstance.pragma("journal_mode = WAL");
-    dbInstance.pragma("foreign_keys = ON");
-    dbInstance.pragma("busy_timeout = 5000");
-    logger.info("Database connection established", { path: config.dbPath });
+let sql: ReturnType<typeof postgres> | null = null;
+
+export function getDb(): ReturnType<typeof postgres> {
+  if (!sql) {
+    const databaseUrl =
+      process.env["DATABASE_URL"] ??
+      "postgres://postgres:postgres@localhost:5432/burger_republic";
+
+    sql = postgres(databaseUrl, {
+      max: 10,
+      idle_timeout: 30,
+      connect_timeout: 10,
+      prepare: false,
+      onnotice: () => {},
+      types: {
+        numeric: {
+          from: [1700],
+          parse: (value: string) => parseFloat(value),
+        },
+      },
+    });
   }
-  return dbInstance;
+  return sql;
 }
 
-export function initDb(): void {
+export async function initDb(): Promise<void> {
   const db = getDb();
-  runSchema(db);
-  logger.info("Database schema initialized");
+  const schemaPath = join(__dirname, "schema.sql");
+  const schema = readFileSync(schemaPath, "utf-8");
+  await db.unsafe(schema);
 }
 
-export function closeDb(): void {
-  if (dbInstance !== null) {
-    dbInstance.close();
-    dbInstance = null;
-    logger.info("Database connection closed");
+export async function healthCheck(): Promise<boolean> {
+  try {
+    const db = getDb();
+    const [result] = await db`SELECT 1 AS alive`;
+    return result !== undefined && (result as Record<string, unknown>)["alive"] === 1;
+  } catch {
+    return false;
+  }
+}
+
+export async function closeDb(): Promise<void> {
+  if (sql) {
+    await sql.end();
+    sql = null;
   }
 }
