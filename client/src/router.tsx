@@ -73,7 +73,9 @@ export const router = createBrowserRouter([
   },
 
   // Auth routes (standalone, no layout)
-  { path: '/login', element: <LoginPage /> },
+  { path: '/login', element: <LoginPage role="customer" /> },
+  { path: '/merchant/login', element: <LoginPage role="merchant" /> },
+  { path: '/admin/login', element: <LoginPage role="superadmin" /> },
   { path: '/register', element: <RegisterPage /> },
 
   // Merchant routes

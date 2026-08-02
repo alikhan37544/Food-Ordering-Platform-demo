@@ -119,9 +119,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    const role = state.role;
     clearAuth();
-    window.location.href = '/login';
-  }, [clearAuth]);
+    if (role === 'superadmin') {
+      window.location.href = '/admin/login';
+    } else if (role === 'merchant') {
+      window.location.href = '/merchant/login';
+    } else {
+      window.location.href = '/login';
+    }
+  }, [state.role, clearAuth]);
 
   const loginAsGuest = useCallback(async () => {
     await authApi.loginAsGuest();

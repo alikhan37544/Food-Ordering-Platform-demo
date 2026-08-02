@@ -22,7 +22,12 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
   }
 
   if (!isAuthenticated) {
-    return <Navigate to={`/login?return=${encodeURIComponent(location.pathname)}`} replace />;
+    const loginPath = location.pathname.startsWith('/merchant/')
+      ? '/merchant/login'
+      : location.pathname.startsWith('/admin/')
+        ? '/admin/login'
+        : '/login';
+    return <Navigate to={`${loginPath}?return=${encodeURIComponent(location.pathname)}`} replace />;
   }
 
   if (allowedRoles && role && !allowedRoles.includes(role)) {
